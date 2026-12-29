@@ -6,7 +6,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { ListRootsRequestSchema } from "@modelcontextprotocol/sdk/types.js";
-import { createSession } from "@sso-auditor/core";
+import { createSession } from "@sso-integration-agent/core";
 import { createServer } from "../src/server.js";
 
 const FIXTURE = path.resolve(

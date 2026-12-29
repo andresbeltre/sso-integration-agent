@@ -4,7 +4,7 @@ import { fileURLToPath } from "url";
 export default defineConfig({
   resolve: {
     alias: {
-      "@sso-auditor/core": fileURLToPath(new URL("./packages/core/src/index.ts", import.meta.url)),
+      "@sso-integration-agent/core": fileURLToPath(new URL("./packages/core/src/index.ts", import.meta.url)),
     },
   },
   test: {

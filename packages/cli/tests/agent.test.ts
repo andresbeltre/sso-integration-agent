@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import Anthropic from "@anthropic-ai/sdk";
-import { AUDIT_METHOD, createSession } from "@sso-auditor/core";
+import { AUDIT_METHOD, createSession } from "@sso-integration-agent/core";
 import { runAgent, type AgentClient } from "../src/agent/agent.js";
 import { prepareInputs } from "../src/agent/inputs.js";
 
