@@ -2,7 +2,7 @@ import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { mkdtempSync, rmSync, writeFileSync, readFileSync, copyFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path, { join } from "node:path";
-import { createSession } from "@sso-auditor/core";
+import { createSession } from "@sso-integration-agent/core";
 import {
   buildUserContent,
   InputError,

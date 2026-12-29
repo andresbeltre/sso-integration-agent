@@ -1,6 +1,6 @@
 import chalk from "chalk";
 import Anthropic from "@anthropic-ai/sdk";
-import { createSession } from "@sso-auditor/core";
+import { createSession } from "@sso-integration-agent/core";
 import { runAgent, type AgentCallbacks, type AgentClient } from "./agent/agent.js";
 import { InputError, prepareInputs, type InputOptions, type PreparedInput } from "./agent/inputs.js";
 import { formatReport, formatJson } from "./output/formatter.js";

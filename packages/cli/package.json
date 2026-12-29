@@ -1,5 +1,5 @@
 {
-  "name": "@sso-auditor/cli",
+  "name": "@sso-integration-agent/cli",
   "version": "0.1.0",
   "description": "CLI to plan, verify and diagnose SSO integrations (SAML, OIDC): offline setup runbooks and checks, plus a Claude agent for diagnosis",
   "type": "module",
@@ -19,14 +19,14 @@
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.8.0",
-    "@sso-auditor/core": "0.1.0",
+    "@sso-integration-agent/core": "0.1.0",
     "chalk": "^5.4.1",
     "commander": "^13.1.0",
     "dotenv": "^16.4.7"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/andresbeltre/sso-auditor-agent.git",
+    "url": "git+https://github.com/andresbeltre/sso-integration-agent.git",
     "directory": "packages/cli"
   },
   "publishConfig": {

@@ -16,7 +16,7 @@ Config files:
   "mcpServers": {
     "sso-auditor": {
       "command": "npx",
-      "args": ["-y", "@sso-auditor/mcp"]
+      "args": ["-y", "@sso-integration-agent/mcp"]
     }
   }
 }
@@ -31,7 +31,7 @@ Check it: type `/mcp` in the prompt panel to open the MCP manager. Tools default
 Config files: `~/.gemini/settings.json` (user) or `.gemini/settings.json` (project).
 
 ```bash
-gemini mcp add --scope user sso-auditor npx -- -y @sso-auditor/mcp
+gemini mcp add --scope user sso-auditor npx -- -y @sso-integration-agent/mcp
 ```
 
 The `--` keeps `-y` from being read as a `gemini` option (the docs require `--` before the server's own flags). `--scope` defaults to `project`. Add `-e SSO_AUDITOR_ALLOWED_DIRS=/Users/you/sso-cases` for an environment variable. The equivalent `settings.json` entry:
@@ -41,7 +41,7 @@ The `--` keeps `-y` from being read as a `gemini` option (the docs require `--` 
   "mcpServers": {
     "sso-auditor": {
       "command": "npx",
-      "args": ["-y", "@sso-auditor/mcp"]
+      "args": ["-y", "@sso-integration-agent/mcp"]
     }
   }
 }
@@ -54,8 +54,8 @@ Check it: `gemini mcp list`, or `/mcp` in a session. Stdio servers show as Conne
 ## From source
 
 ```bash
-git clone https://github.com/andresbeltre/sso-auditor-agent.git
-cd sso-auditor-agent
+git clone https://github.com/andresbeltre/sso-integration-agent.git
+cd sso-integration-agent
 npm install
 npm run build
 npm run check:mcp   # should print: MCP ROUNDTRIP OK (<n> tools)
@@ -68,7 +68,7 @@ Then use `node` and the absolute path in either config:
   "mcpServers": {
     "sso-auditor": {
       "command": "node",
-      "args": ["/Users/you/sso-auditor-agent/packages/mcp/dist/stdio.js"]
+      "args": ["/Users/you/sso-integration-agent/packages/mcp/dist/stdio.js"]
     }
   }
 }
@@ -85,7 +85,7 @@ Paths must be absolute. Neither tool's MCP docs say whether it shares MCP roots.
 1. `/mcp` lists `sso-auditor` with its tools.
 2. Ask, with the absolute path of your clone:
 
-   > Use the sso-auditor tools to audit /Users/you/sso-auditor-agent/fixtures/okta/saml-response-audience-mismatch.xml against /Users/you/sso-auditor-agent/fixtures/okta/sp-metadata.xml.
+   > Use the sso-auditor tools to audit /Users/you/sso-integration-agent/fixtures/okta/saml-response-audience-mismatch.xml against /Users/you/sso-integration-agent/fixtures/okta/sp-metadata.xml.
 
 3. Approve the tool calls. You should see `load_artifact`, `parse_saml_response`, `parse_sp_metadata` and `compare_metadata`, and an answer naming an **audience mismatch**: the assertion's audience is `https://app.example.com/` (trailing slash) but the SP entity ID is `https://app.example.com`. The NameID appears masked as `s***@example.org`.
 

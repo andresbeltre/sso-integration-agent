@@ -1,6 +1,6 @@
-# @sso-auditor/core
+# @sso-integration-agent/core
 
-The library behind SSO Integration Agent: setup guides and the integration planner and checks, SAML, metadata and JWT parsers, the checks, the per-IdP error catalog, masking, HAR extraction, and a provider-neutral tool registry that any agent loop or MCP server can expose. [`@sso-auditor/mcp`](https://github.com/andresbeltre/sso-auditor-agent/blob/main/packages/mcp/README.md) and [`@sso-auditor/cli`](https://github.com/andresbeltre/sso-auditor-agent/blob/main/packages/cli/README.md) are thin front ends over it.
+The library behind SSO Integration Agent: setup guides and the integration planner and checks, SAML, metadata and JWT parsers, the checks, the per-IdP error catalog, masking, HAR extraction, and a provider-neutral tool registry that any agent loop or MCP server can expose. [`@sso-integration-agent/mcp`](https://github.com/andresbeltre/sso-integration-agent/blob/main/packages/mcp/README.md) and [`@sso-integration-agent/cli`](https://github.com/andresbeltre/sso-integration-agent/blob/main/packages/cli/README.md) are thin front ends over it.
 
 Core has no network access and makes no AI calls. Its only dependency is `fast-xml-parser`.
 
@@ -13,14 +13,14 @@ Requires Node.js 20 or later. ESM only.
 After the package is published:
 
 ```bash
-npm install @sso-auditor/core
+npm install @sso-integration-agent/core
 ```
 
 From source:
 
 ```bash
-git clone https://github.com/andresbeltre/sso-auditor-agent.git
-cd sso-auditor-agent
+git clone https://github.com/andresbeltre/sso-integration-agent.git
+cd sso-integration-agent
 npm install
 npm run build   # emits packages/core/dist
 ```
@@ -30,7 +30,7 @@ npm run build   # emits packages/core/dist
 ### Run tools
 
 ```ts
-import { createSession, executeTool, TOOL_DEFINITIONS } from "@sso-auditor/core";
+import { createSession, executeTool, TOOL_DEFINITIONS } from "@sso-integration-agent/core";
 
 const session = createSession(); // one per user session or process
 
@@ -59,7 +59,7 @@ console.log(parsed); // { success: true, data: { ...masked... } }
 
 Methods: `loadFile(path)`, `readHarFile(path)` (path rules, 100 MB, not stored), `addArtifact(content, meta?)`, `getArtifact(id)`, `setAllowedRoots(roots)`, `getAllowedRoots()`, `getAllowedDirs()`, `unmask(text)`, `unmaskDeep(value)` (replace mask tokens with the real values, for output shown only to the local user), and the `maskingEnabled` getter.
 
-Environment variables read by core: `SSO_AUDITOR_MASK` (`off`, `false`, `0`, `no`, any case, turns masking off) and `SSO_AUDITOR_ALLOWED_DIRS` (absolute directories separated by the platform's path delimiter). See [docs/privacy.md](https://github.com/andresbeltre/sso-auditor-agent/blob/main/docs/privacy.md).
+Environment variables read by core: `SSO_AUDITOR_MASK` (`off`, `false`, `0`, `no`, any case, turns masking off) and `SSO_AUDITOR_ALLOWED_DIRS` (absolute directories separated by the platform's path delimiter). See [docs/privacy.md](https://github.com/andresbeltre/sso-integration-agent/blob/main/docs/privacy.md).
 
 ## Tools
 
@@ -88,11 +88,11 @@ Tools that take an artifact accept exactly one of `artifact_id`, `path` (absolut
 ## Other exports
 
 - **Parsers:** `detectInputType`, `decodeBase64Saml`, `parseSamlXml`, `parseIdpMetadata`, `parseSpMetadata`, `decodeJwt`, `validateTimeConditions`.
-- **Catalog:** `CATALOG`, `IDP_INFO`, `EVIDENCE`, `findEntries`, `extractErrorCodes`, `matchMessage`, `detectIdp`, `getEvidence`, `lookupErrorCode`, `listKnownCodes`, `toErrorCodeInfo`, `listCoverage` (the data behind [docs/idp-coverage.md](https://github.com/andresbeltre/sso-auditor-agent/blob/main/docs/idp-coverage.md)), `OFFICIAL_SOURCE_HOSTS`.
+- **Catalog:** `CATALOG`, `IDP_INFO`, `EVIDENCE`, `findEntries`, `extractErrorCodes`, `matchMessage`, `detectIdp`, `getEvidence`, `lookupErrorCode`, `listKnownCodes`, `toErrorCodeInfo`, `listCoverage` (the data behind [docs/idp-coverage.md](https://github.com/andresbeltre/sso-integration-agent/blob/main/docs/idp-coverage.md)), `OFFICIAL_SOURCE_HOSTS`.
 - **Triage and evidence:** `triageError`, `evidenceFor`, `harKindFor`, `TRIAGE_ERROR_TOOL`, `COLLECT_EVIDENCE_TOOL`.
 - **HAR:** `extractFromHarText`, `extractFromHar`, `decodeSamlParam`, `maskHarUrl`, `summarizeAuthnRequest`, `looksLikeHar`, `HarParseError`, `EXTRACT_FROM_HAR_TOOL`, `HAR_CAPTURE_TIPS`, `HAR_DROPPED_NOTE`.
 - **Privacy:** `AuditSession`, `createSession`, `getDefaultSession`, `resetDefaultSession`, `ArtifactStore`, `ArtifactLoadError`, `MAX_ARTIFACT_BYTES` (10 MB), `MAX_HAR_BYTES` (100 MB), `Masker`, `REMOVED` (`"[removed]"`), `PASTED_NOTE`, `summarizeArtifact`.
-- **Types:** `ToolDefinition`, `ToolResult`, `InputType`, `DiagnosisReport`, `DiagnosisIssue`, `CatalogEntry`, `FixStep`, `CoverageReport`, `TriageFacts`, `TriageResult`, `HarItem`, and the rest listed in [`src/index.ts`](https://github.com/andresbeltre/sso-auditor-agent/blob/main/packages/core/src/index.ts).
+- **Types:** `ToolDefinition`, `ToolResult`, `InputType`, `DiagnosisReport`, `DiagnosisIssue`, `CatalogEntry`, `FixStep`, `CoverageReport`, `TriageFacts`, `TriageResult`, `HarItem`, and the rest listed in [`src/index.ts`](https://github.com/andresbeltre/sso-integration-agent/blob/main/packages/core/src/index.ts).
 
 ## What leaves your machine
 
@@ -100,4 +100,4 @@ Nothing, from core itself: it has no network code. Whatever your front end does 
 
 ## License
 
-MIT. See [LICENSE](https://github.com/andresbeltre/sso-auditor-agent/blob/main/LICENSE).
+MIT. See [LICENSE](https://github.com/andresbeltre/sso-integration-agent/blob/main/LICENSE).

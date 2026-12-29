@@ -1,7 +1,7 @@
 import { resolve } from "node:path";
 import chalk from "chalk";
-import { createSession, executeTool } from "@sso-auditor/core";
-import type { IntegrationPlan, VerificationResult } from "@sso-auditor/core";
+import { createSession, executeTool } from "@sso-integration-agent/core";
+import type { IntegrationPlan, VerificationResult } from "@sso-integration-agent/core";
 
 export interface SetupIO {
   out: (s: string) => void;
