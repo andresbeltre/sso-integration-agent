@@ -1,5 +1,5 @@
 import type { CallToolResult, Tool } from "@modelcontextprotocol/sdk/types.js";
-import type { ToolDefinition, ToolResult } from "@sso-auditor/core";
+import type { ToolDefinition, ToolResult } from "@sso-integration-agent/core";
 
 export function toMcpTool(def: ToolDefinition): Tool {
   return {

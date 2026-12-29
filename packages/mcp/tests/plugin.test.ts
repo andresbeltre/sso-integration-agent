@@ -2,7 +2,7 @@ import { existsSync, readFileSync, statSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { AUDIT_METHOD } from "@sso-auditor/core";
+import { AUDIT_METHOD } from "@sso-integration-agent/core";
 
 const root = fileURLToPath(new URL("../../../", import.meta.url));
 const readJson = (rel: string) => JSON.parse(readFileSync(resolve(root, rel), "utf8")) as Record<string, any>;
@@ -46,7 +46,7 @@ describe("claude code plugin", () => {
   it(".mcp.json starts the published server", () => {
     const cfg = readJson("plugins/claude-code/.mcp.json");
     expect(cfg).toEqual({
-      mcpServers: { "sso-auditor": { command: "npx", args: ["-y", "@sso-auditor/mcp"] } },
+      mcpServers: { "sso-auditor": { command: "npx", args: ["-y", "@sso-integration-agent/mcp"] } },
     });
     expect(cfg.mcpServers["sso-auditor"].args[1]).toBe(mcpPkg().name);
   });

@@ -7,13 +7,13 @@ The Codex CLI, the IDE extension and the Codex app share one configuration, so t
 ## Option A: `codex mcp add`
 
 ```bash
-codex mcp add sso-auditor -- npx -y @sso-auditor/mcp
+codex mcp add sso-auditor -- npx -y @sso-integration-agent/mcp
 ```
 
 With an environment variable:
 
 ```bash
-codex mcp add sso-auditor --env SSO_AUDITOR_ALLOWED_DIRS=/Users/you/sso-cases -- npx -y @sso-auditor/mcp
+codex mcp add sso-auditor --env SSO_AUDITOR_ALLOWED_DIRS=/Users/you/sso-cases -- npx -y @sso-integration-agent/mcp
 ```
 
 ## Option B: edit `config.toml`
@@ -23,7 +23,7 @@ User config: `~/.codex/config.toml`. A project can have its own `.codex/config.t
 ```toml
 [mcp_servers.sso-auditor]
 command = "npx"
-args = ["-y", "@sso-auditor/mcp"]
+args = ["-y", "@sso-integration-agent/mcp"]
 startup_timeout_sec = 30
 
 [mcp_servers.sso-auditor.env]
@@ -35,8 +35,8 @@ SSO_AUDITOR_ALLOWED_DIRS = "/Users/you/sso-cases"
 ## From source
 
 ```bash
-git clone https://github.com/andresbeltre/sso-auditor-agent.git
-cd sso-auditor-agent
+git clone https://github.com/andresbeltre/sso-integration-agent.git
+cd sso-integration-agent
 npm install
 npm run build
 npm run check:mcp   # should print: MCP ROUNDTRIP OK (<n> tools)
@@ -48,7 +48,7 @@ Or in `config.toml`:
 ```toml
 [mcp_servers.sso-auditor]
 command = "node"
-args = ["/Users/you/sso-auditor-agent/packages/mcp/dist/stdio.js"]
+args = ["/Users/you/sso-integration-agent/packages/mcp/dist/stdio.js"]
 ```
 
 ## Which files it can read
@@ -60,7 +60,7 @@ Paths must be absolute. Codex's MCP docs don't say whether Codex shares MCP root
 1. Run `codex mcp list`, or `/mcp` in the Codex CLI or the app's composer: `sso-auditor` should be listed. In the IDE extension, after adding a server through the gear menu > **MCP servers**, choose **Restart extension**.
 2. Ask, with the absolute path of your clone:
 
-   > Use the sso-auditor tools to audit /Users/you/sso-auditor-agent/fixtures/okta/saml-response-audience-mismatch.xml against /Users/you/sso-auditor-agent/fixtures/okta/sp-metadata.xml.
+   > Use the sso-auditor tools to audit /Users/you/sso-integration-agent/fixtures/okta/saml-response-audience-mismatch.xml against /Users/you/sso-integration-agent/fixtures/okta/sp-metadata.xml.
 
 3. Approve the tool calls if asked. You should see `load_artifact`, `parse_saml_response`, `parse_sp_metadata` and `compare_metadata`, and an answer naming an **audience mismatch**: the assertion's audience is `https://app.example.com/` (trailing slash) but the SP entity ID is `https://app.example.com`. The NameID appears masked as `s***@example.org`.
 

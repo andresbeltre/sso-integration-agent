@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
-import { TOOL_NAMES } from "@sso-auditor/core";
+import { TOOL_NAMES } from "@sso-integration-agent/core";
 import { createServer } from "../src/server.js";
 import { renderPrompt } from "../src/prompts.js";
 
