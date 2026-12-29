@@ -3,7 +3,7 @@ import { fileURLToPath } from "node:url";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
-import { TOOL_NAMES } from "@sso-auditor/core";
+import { TOOL_NAMES } from "@sso-integration-agent/core";
 
 const binPath = fileURLToPath(new URL("../dist/stdio.js", import.meta.url));
 

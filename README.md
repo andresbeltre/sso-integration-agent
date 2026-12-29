@@ -4,17 +4,17 @@ SSO Auditor diagnoses broken single sign-on logins (SAML, OIDC, IdP error codes)
 
 It runs locally in two ways: as an **MCP server** inside the AI app you already use (Claude Code, Claude Desktop, OpenAI Codex, Gemini/Antigravity CLI, Cursor, VS Code + GitHub Copilot), or as a **CLI** that calls Claude with your Anthropic API key. The local process reads your files, and masking hides people's names, emails, user IDs and groups before anything reaches a model.
 
-> **Status: early release (0.1.0).** The packages are on npm. Error-catalog entries are sourced from vendor docs and not yet confirmed in live tenants; see [IdP coverage](docs/idp-coverage.md). To run from source instead:
+> **Status: early release (0.1.0).** The packages are on npm as `@sso-integration-agent/*`; the earlier `@sso-auditor/*` packages are deprecated. Error-catalog entries are sourced from vendor docs and not yet confirmed in live tenants; see [IdP coverage](docs/idp-coverage.md). To run from source instead:
 >
 > ```bash
-> git clone https://github.com/andresbeltre/sso-auditor-agent.git
-> cd sso-auditor-agent
+> git clone https://github.com/andresbeltre/sso-integration-agent.git
+> cd sso-integration-agent
 > npm install
 > npm run build
 > npm run check:mcp   # starts the server over stdio; prints MCP ROUNDTRIP OK (<n> tools)
 > ```
 >
-> Then point your AI app at `node /absolute/path/to/sso-auditor-agent/packages/mcp/dist/stdio.js` (each [install page](#install-the-mcp-server) has the exact config), or run the CLI with `node packages/cli/dist/index.js audit ...`.
+> Then point your AI app at `node /absolute/path/to/sso-integration-agent/packages/mcp/dist/stdio.js` (each [install page](#install-the-mcp-server) has the exact config), or run the CLI with `node packages/cli/dist/index.js audit ...`.
 
 ## What it does
 
@@ -61,23 +61,23 @@ The model sees the NameID as `s***@example.org` and the name attributes as `pers
 
 | You are | Use | What it is |
 |---|---|---|
-| Using an AI app (Claude Code, Claude Desktop, Codex, Gemini/Antigravity CLI, Cursor, VS Code + Copilot) | [`@sso-auditor/mcp`](packages/mcp/README.md) | Local MCP server (`sso-auditor-mcp`). Your app's model does the reasoning on your subscription. No API key. |
-| Scripting, running in CI, or you have an Anthropic API key and no AI app | [`@sso-auditor/cli`](packages/cli/README.md) | `sso-auditor audit` command. Calls Claude (`claude-opus-5-5` by default) with your key. |
-| Building your own tool or agent | [`@sso-auditor/core`](packages/core/README.md) | The library: parsers, checks, error catalog, masking, HAR extraction, tool registry. No network, no AI calls. |
+| Using an AI app (Claude Code, Claude Desktop, Codex, Gemini/Antigravity CLI, Cursor, VS Code + Copilot) | [`@sso-integration-agent/mcp`](packages/mcp/README.md) | Local MCP server (`sso-auditor-mcp`). Your app's model does the reasoning on your subscription. No API key. |
+| Scripting, running in CI, or you have an Anthropic API key and no AI app | [`@sso-integration-agent/cli`](packages/cli/README.md) | `sso-auditor audit` command. Calls Claude (`claude-opus-5-5` by default) with your key. |
+| Building your own tool or agent | [`@sso-integration-agent/core`](packages/core/README.md) | The library: parsers, checks, error catalog, masking, HAR extraction, tool registry. No network, no AI calls. |
 
 `mcp` and `cli` both depend on `core`; they don't depend on each other.
 
 ## Install the MCP server
 
-Every app runs `npx -y @sso-auditor/mcp`. Each page has the exact config, the from-source variant, and a verification step using a repo fixture.
+Every app runs `npx -y @sso-integration-agent/mcp`. Each page has the exact config, the from-source variant, and a verification step using a repo fixture.
 
 | App | One line | Page | Status |
 |---|---|---|---|
-| Claude Code | `claude mcp add --transport stdio --scope user sso-auditor -- npx -y @sso-auditor/mcp` | [claude-code.md](docs/install/claude-code.md) | Tested: pending maintainer verification |
-| Claude Desktop | add `"sso-auditor": { "command": "npx", "args": ["-y", "@sso-auditor/mcp"] }` under `mcpServers` in `claude_desktop_config.json` | [claude-desktop.md](docs/install/claude-desktop.md) | Tested: pending maintainer verification |
-| OpenAI Codex (CLI, IDE extension, app) | `codex mcp add sso-auditor -- npx -y @sso-auditor/mcp` | [codex.md](docs/install/codex.md) | Untested, written from the official docs |
+| Claude Code | `claude mcp add --transport stdio --scope user sso-auditor -- npx -y @sso-integration-agent/mcp` | [claude-code.md](docs/install/claude-code.md) | Tested: pending maintainer verification |
+| Claude Desktop | add `"sso-auditor": { "command": "npx", "args": ["-y", "@sso-integration-agent/mcp"] }` under `mcpServers` in `claude_desktop_config.json` | [claude-desktop.md](docs/install/claude-desktop.md) | Tested: pending maintainer verification |
+| OpenAI Codex (CLI, IDE extension, app) | `codex mcp add sso-auditor -- npx -y @sso-integration-agent/mcp` | [codex.md](docs/install/codex.md) | Untested, written from the official docs |
 | Gemini CLI / Antigravity CLI | add the same `mcpServers` entry to `~/.gemini/config/mcp_config.json` (Antigravity) or `~/.gemini/settings.json` (Gemini CLI) | [gemini-cli.md](docs/install/gemini-cli.md) | Untested, written from the official docs |
-| Cursor | add `"sso-auditor": { "type": "stdio", "command": "npx", "args": ["-y", "@sso-auditor/mcp"] }` under `mcpServers` in `~/.cursor/mcp.json` | [cursor.md](docs/install/cursor.md) | Untested, written from the official docs |
+| Cursor | add `"sso-auditor": { "type": "stdio", "command": "npx", "args": ["-y", "@sso-integration-agent/mcp"] }` under `mcpServers` in `~/.cursor/mcp.json` | [cursor.md](docs/install/cursor.md) | Untested, written from the official docs |
 | VS Code + GitHub Copilot | add the same `mcpServers` entry (with `"type": "stdio"`) to `~/.copilot/mcp-config.json` | [vscode-copilot.md](docs/install/vscode-copilot.md) | Untested, written from the official docs |
 
 "Tested: pending maintainer verification" means the maintainer will mark the page tested after running it end to end. The "Untested" pages follow each app's official docs (linked at the top of each page), and nobody has confirmed them in the app yet. Reports and fixes are welcome.
@@ -87,11 +87,11 @@ Every app runs `npx -y @sso-auditor/mcp`. Each page has the exact config, the fr
 The plugin installs the MCP server plus an `sso-audit` skill with the audit workflow. In Claude Code:
 
 ```
-/plugin marketplace add andresbeltre/sso-auditor-agent
+/plugin marketplace add andresbeltre/sso-integration-agent
 /plugin install sso-auditor@sso-auditor
 ```
 
-The plugin starts the server with `npx -y @sso-auditor/mcp`, so it needs the published package. Details and the one-step `--marketplace` form: [docs/install/claude-code.md](docs/install/claude-code.md).
+The plugin starts the server with `npx -y @sso-integration-agent/mcp`, so it needs the published package. Details and the one-step `--marketplace` form: [docs/install/claude-code.md](docs/install/claude-code.md).
 
 ### ChatGPT
 
@@ -100,7 +100,7 @@ Not supported directly. ChatGPT connects only to remote MCP servers over HTTPS, 
 ## Install the CLI
 
 ```bash
-npm install -g @sso-auditor/cli        # after publish
+npm install -g @sso-integration-agent/cli        # after publish
 export ANTHROPIC_API_KEY=sk-ant-...
 sso-auditor audit --text AADSTS50105
 sso-auditor audit -i saml-response.xml --idp-metadata idp.xml --sp-metadata sp.xml
@@ -129,7 +129,7 @@ Per-IdP entry counts, verification levels, unconfirmed counts and every entry wi
 ## Repository layout
 
 ```
-sso-auditor-agent/
+sso-integration-agent/
 ├── README.md
 ├── LICENSE                       MIT
 ├── package.json                  private npm workspace root (scripts below)
@@ -142,7 +142,7 @@ sso-auditor-agent/
 ├── .claude-plugin/
 │   └── marketplace.json          makes this repo a Claude Code plugin marketplace
 ├── packages/
-│   ├── core/                     @sso-auditor/core (library, no bin)
+│   ├── core/                     @sso-integration-agent/core (library, no bin)
 │   │   ├── README.md
 │   │   ├── src/
 │   │   │   ├── index.ts          public API
@@ -157,11 +157,11 @@ sso-auditor-agent/
 │   │   │   ├── har/              HAR detection and extraction
 │   │   │   └── tools/            tool definitions, handlers, registry
 │   │   └── tests/
-│   ├── mcp/                      @sso-auditor/mcp (bin: sso-auditor-mcp)
+│   ├── mcp/                      @sso-integration-agent/mcp (bin: sso-auditor-mcp)
 │   │   ├── README.md
 │   │   ├── src/                  server.ts (tools, prompts, roots), stdio.ts (bin), index.ts, tools.ts, prompts.ts, roots.ts, version.ts
 │   │   └── tests/
-│   └── cli/                      @sso-auditor/cli (bin: sso-auditor)
+│   └── cli/                      @sso-integration-agent/cli (bin: sso-auditor)
 │       ├── README.md
 │       ├── src/                  index.ts (commander), cli.ts, agent/ (Claude loop, inputs), output/
 │       └── tests/

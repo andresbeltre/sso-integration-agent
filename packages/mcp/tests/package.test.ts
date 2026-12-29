@@ -7,7 +7,7 @@ const pkg = JSON.parse(read("../package.json")) as Record<string, any>;
 
 describe("package metadata", () => {
   it("has the expected identity", () => {
-    expect(pkg.name).toBe("@sso-auditor/mcp");
+    expect(pkg.name).toBe("@sso-integration-agent/mcp");
     expect(pkg.version).toBe("0.1.0");
     expect(pkg.license).toBe("MIT");
     expect(pkg.files).toEqual(["dist"]);
@@ -17,16 +17,16 @@ describe("package metadata", () => {
   it("depends only on the sdk and core", () => {
     expect(Object.keys(pkg.dependencies).sort()).toEqual([
       "@modelcontextprotocol/sdk",
-      "@sso-auditor/core",
+      "@sso-integration-agent/core",
     ]);
-    expect(pkg.dependencies["@sso-auditor/core"]).toBe("0.1.0");
+    expect(pkg.dependencies["@sso-integration-agent/core"]).toBe("0.1.0");
     const all = JSON.stringify({
       d: pkg.dependencies,
       dev: pkg.devDependencies,
       peer: pkg.peerDependencies,
       opt: pkg.optionalDependencies,
     });
-    expect(all).not.toContain("@sso-auditor/cli");
+    expect(all).not.toContain("@sso-integration-agent/cli");
     expect(all).not.toContain("@anthropic-ai/sdk");
   });
 

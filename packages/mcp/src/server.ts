@@ -6,7 +6,7 @@ import {
   ListToolsRequestSchema,
   RootsListChangedNotificationSchema,
 } from "@modelcontextprotocol/sdk/types.js";
-import { AUDIT_METHOD, TOOL_DEFINITIONS, createSession, executeTool, type AuditSession } from "@sso-auditor/core";
+import { AUDIT_METHOD, TOOL_DEFINITIONS, createSession, executeTool, type AuditSession } from "@sso-integration-agent/core";
 import { PROMPTS, renderPrompt } from "./prompts.js";
 import { listClientRoots } from "./roots.js";
 import { toCallToolResult, toMcpTool } from "./tools.js";

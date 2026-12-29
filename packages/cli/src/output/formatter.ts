@@ -1,5 +1,5 @@
 import chalk from "chalk";
-import type { DiagnosisReport, DiagnosisIssue, Severity } from "@sso-auditor/core";
+import type { DiagnosisReport, DiagnosisIssue, Severity } from "@sso-integration-agent/core";
 
 // ── Severity styles ───────────────────────────────────────────────────────────
 
