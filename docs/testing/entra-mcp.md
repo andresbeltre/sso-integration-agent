@@ -53,7 +53,7 @@ Microsoft's mandatory MFA still applies to admins signing in to the Azure portal
 On your computer, with Node 20 or later:
 
 ```bash
-git clone https://github.com/andresbeltre/sso-auditor-agent && cd sso-auditor-agent
+git clone https://github.com/andresbeltre/sso-integration-agent && cd sso-integration-agent
 git checkout test/live-tenant-harness
 npm ci && npm run build
 cd e2e/live && npm install && npx playwright install chromium && npm run selftest   # must print SELFTEST PASSED

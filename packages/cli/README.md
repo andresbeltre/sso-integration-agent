@@ -1,11 +1,11 @@
-# @sso-auditor/cli
+# @sso-integration-agent/cli
 
 `sso-auditor`: plan, verify and diagnose SSO integrations from the command line.
 
 - `sso-auditor plan` and `sso-auditor verify` run offline with no API key: they print the IdP setup runbook for an app, and check an integration before and after its first sign-in (see [Plan and verify](#plan-and-verify)).
-- `sso-auditor audit` is a diagnosis agent. You give it SAML responses, JWTs, IdP/SP metadata, an error code, a HAR capture or an error screenshot; Claude (through the Anthropic API, with your API key) calls the [`@sso-auditor/core`](https://github.com/andresbeltre/sso-auditor-agent/blob/main/packages/core/README.md) tools on them and prints a report with ranked issues and fix steps.
+- `sso-auditor audit` is a diagnosis agent. You give it SAML responses, JWTs, IdP/SP metadata, an error code, a HAR capture or an error screenshot; Claude (through the Anthropic API, with your API key) calls the [`@sso-integration-agent/core`](https://github.com/andresbeltre/sso-integration-agent/blob/main/packages/core/README.md) tools on them and prints a report with ranked issues and fix steps.
 
-Use this package for scripts, CI, or when you have an Anthropic API key and no AI app. If you use an AI app (Claude Code, Claude Desktop, Codex, Gemini CLI, Cursor, VS Code + Copilot), use [`@sso-auditor/mcp`](https://github.com/andresbeltre/sso-auditor-agent/blob/main/packages/mcp/README.md) instead: the app does the reasoning on your existing subscription and no API key is needed.
+Use this package for scripts, CI, or when you have an Anthropic API key and no AI app. If you use an AI app (Claude Code, Claude Desktop, Codex, Gemini CLI, Cursor, VS Code + Copilot), use [`@sso-integration-agent/mcp`](https://github.com/andresbeltre/sso-integration-agent/blob/main/packages/mcp/README.md) instead: the app does the reasoning on your existing subscription and no API key is needed.
 
 ## Install
 
@@ -14,15 +14,15 @@ Requires Node.js 20 or later and an [Anthropic API key](https://console.anthropi
 After the package is published:
 
 ```bash
-npm install -g @sso-auditor/cli
+npm install -g @sso-integration-agent/cli
 sso-auditor --version
 ```
 
 ### From source
 
 ```bash
-git clone https://github.com/andresbeltre/sso-auditor-agent.git
-cd sso-auditor-agent
+git clone https://github.com/andresbeltre/sso-integration-agent.git
+cd sso-integration-agent
 npm install
 npm run build
 node packages/cli/dist/index.js audit --help
@@ -38,9 +38,9 @@ Everywhere below, replace `sso-auditor` with `node <repo>/packages/cli/dist/inde
 | `ANTHROPIC_MODEL` | no | `claude-opus-5-5` | Model id for every request. |
 | `ANTHROPIC_EFFORT` | no | `medium` | Reasoning effort: `low`, `medium`, `high`, `xhigh` or `max`. Any other value prints a warning and uses `medium`. |
 | `AGENT_MAX_ITERATIONS` | no | `10` | Maximum model turns before the agent stops. |
-| `SSO_AUDITOR_ALLOWED_DIRS` | no | unset | Restrict file reads (all inputs except `--image`) to these absolute directories, separated by `:` (macOS/Linux) or `;` (Windows). See [Path rules](https://github.com/andresbeltre/sso-auditor-agent/blob/main/docs/privacy.md#path-rules). |
+| `SSO_AUDITOR_ALLOWED_DIRS` | no | unset | Restrict file reads (all inputs except `--image`) to these absolute directories, separated by `:` (macOS/Linux) or `;` (Windows). See [Path rules](https://github.com/andresbeltre/sso-integration-agent/blob/main/docs/privacy.md#path-rules). |
 
-On start the CLI loads a `.env` file from the **current directory** (with [dotenv](https://github.com/motdotla/dotenv)), and values in it **override** variables already set in your shell. The repository's [`.env.example`](https://github.com/andresbeltre/sso-auditor-agent/blob/main/.env.example) lists the variables.
+On start the CLI loads a `.env` file from the **current directory** (with [dotenv](https://github.com/motdotla/dotenv)), and values in it **override** variables already set in your shell. The repository's [`.env.example`](https://github.com/andresbeltre/sso-integration-agent/blob/main/.env.example) lists the variables.
 
 `SSO_AUDITOR_MASK` (the MCP server's masking switch) is ignored by the CLI. Use `--no-mask`.
 
@@ -148,12 +148,12 @@ Raw file content stays in the CLI process's memory and is gone when it exits. Re
 
 The model can also call `load_artifact` or `extract_from_har` with a path of its own; the CLI reads such files locally under the same path rules and returns only masked results.
 
-Full details per mode, including exactly what masking hides and keeps: [docs/privacy.md](https://github.com/andresbeltre/sso-auditor-agent/blob/main/docs/privacy.md).
+Full details per mode, including exactly what masking hides and keeps: [docs/privacy.md](https://github.com/andresbeltre/sso-integration-agent/blob/main/docs/privacy.md).
 
 ## Dependencies
 
-`@sso-auditor/core` (MIT), `@anthropic-ai/sdk` ^1.8 (Apache-2.0, compatible with this package's MIT license), `commander`, `chalk` (MIT), `dotenv` (BSD-2-Clause).
+`@sso-integration-agent/core` (MIT), `@anthropic-ai/sdk` ^1.8 (Apache-2.0, compatible with this package's MIT license), `commander`, `chalk` (MIT), `dotenv` (BSD-2-Clause).
 
 ## License
 
-MIT. See [LICENSE](https://github.com/andresbeltre/sso-auditor-agent/blob/main/LICENSE).
+MIT. See [LICENSE](https://github.com/andresbeltre/sso-integration-agent/blob/main/LICENSE).

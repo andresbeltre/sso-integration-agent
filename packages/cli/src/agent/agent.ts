@@ -1,6 +1,6 @@
 import Anthropic from "@anthropic-ai/sdk";
-import { TOOL_DEFINITIONS, executeTool, AUDIT_METHOD } from "@sso-auditor/core";
-import type { DiagnosisReport } from "@sso-auditor/core";
+import { TOOL_DEFINITIONS, executeTool, AUDIT_METHOD } from "@sso-integration-agent/core";
+import type { DiagnosisReport } from "@sso-integration-agent/core";
 import { contentForResend } from "./fallback.js";
 import { buildUserContent } from "./inputs.js";
 import { toAnthropicTools } from "./tools.js";
