@@ -22,12 +22,12 @@ claude plugin install sso-integration-agent@sso-integration-agent
 
 On Claude Code 2.1.275 or later you can add the marketplace and install in one step with `/plugin install sso-integration-agent --marketplace andresbeltre/sso-integration-agent` (from a shell, `claude plugin install sso-integration-agent --marketplace andresbeltre/sso-integration-agent` needs 2.1.292 or later). Plugins installed from a shell load at the next start, or after `/reload-plugins`.
 
-The plugin's server appears in `/mcp` as `plugin:sso-integration-agent:sso-integration-agent`. It runs `npx -y @sso-integration-agent/mcp`, so it needs the published package.
+The plugin's server appears in `/mcp` as `plugin:sso-integration-agent:sso-integration-agent`. It runs `npx -y @sso-integration-agent/mcp@latest`, so it needs the published package.
 
 ## Option B: the MCP server only
 
 ```bash
-claude mcp add --transport stdio --scope user sso-integration-agent -- npx -y @sso-integration-agent/mcp
+claude mcp add --transport stdio --scope user sso-integration-agent -- npx -y @sso-integration-agent/mcp@latest
 ```
 
 `--scope` is `local` (default: this project, only you), `project` (written to `.mcp.json` in the project root, shared through version control; Claude Code asks for approval before using it) or `user` (all your projects). Everything after `--` is the command that starts the server.
@@ -35,7 +35,7 @@ claude mcp add --transport stdio --scope user sso-integration-agent -- npx -y @s
 To restrict reads to certain folders, add `-e` (keep another option between `-e` and the server name, or the name is read as another `KEY=value` pair):
 
 ```bash
-claude mcp add -e SSO_INTEGRATION_AGENT_ALLOWED_DIRS=/Users/you/sso-cases --transport stdio --scope user sso-integration-agent -- npx -y @sso-integration-agent/mcp
+claude mcp add -e SSO_INTEGRATION_AGENT_ALLOWED_DIRS=/Users/you/sso-cases --transport stdio --scope user sso-integration-agent -- npx -y @sso-integration-agent/mcp@latest
 ```
 
 The same server as JSON (for `.mcp.json`, or `claude mcp add-json sso-integration-agent '<json>'`):
@@ -45,7 +45,7 @@ The same server as JSON (for `.mcp.json`, or `claude mcp add-json sso-integratio
   "mcpServers": {
     "sso-integration-agent": {
       "command": "npx",
-      "args": ["-y", "@sso-integration-agent/mcp"]
+      "args": ["-y", "@sso-integration-agent/mcp@latest"]
     }
   }
 }
@@ -81,7 +81,8 @@ A quick check without files: ask "What does AADSTS50105 mean? Use sso-integratio
 
 ## Troubleshooting
 
-- **`Failed to connect`:** run the command by hand (`npx -y @sso-integration-agent/mcp`, or `node /abs/path/packages/mcp/dist/bin/stdio.js`); it should wait silently for input (press Ctrl+C).
+- **`Failed to connect`:** run the command by hand (`npx -y @sso-integration-agent/mcp@latest`, or `node /abs/path/packages/mcp/dist/bin/stdio.js`); it should wait silently for input (press Ctrl+C).
+- **`Connection closed` inside a clone of this repo:** the start command is missing `@latest`. Without it, `npx` picks the repo's own copy of the package and fails. Use `@sso-integration-agent/mcp@latest`, or start Claude Code in another folder and add the clone with `--add-dir`.
 - **Slow first start with `npx`:** raise the startup timeout, for example `MCP_TIMEOUT=10000 claude`.
 - **"the client shared no folders (MCP roots)" or "outside the folders the client shared":** the file is outside the folder Claude Code was started in; use `/add-dir`.
 - **"only absolute paths are accepted":** ask Claude to use the full path.

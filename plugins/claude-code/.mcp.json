@@ -2,7 +2,7 @@
   "mcpServers": {
     "sso-integration-agent": {
       "command": "npx",
-      "args": ["-y", "@sso-integration-agent/mcp"]
+      "args": ["-y", "@sso-integration-agent/mcp@latest"]
     }
   }
 }

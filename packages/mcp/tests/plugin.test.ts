@@ -43,13 +43,13 @@ describe("claude code plugin", () => {
     // plugin version is lockstep
     expect(manifest().version).toBe(mcpPkg().version);
     expect(manifest().license).toBe("MIT");
-    // .mcp.json starts the published server
+    // .mcp.json starts the published server; without @latest, npx picks the workspace copy inside this repo and fails
     {
       const cfg = readJson("plugins/claude-code/.mcp.json");
       expect(cfg).toEqual({
-        mcpServers: { "sso-integration-agent": { command: "npx", args: ["-y", "@sso-integration-agent/mcp"] } },
+        mcpServers: { "sso-integration-agent": { command: "npx", args: ["-y", "@sso-integration-agent/mcp@latest"] } },
       });
-      expect(cfg.mcpServers["sso-integration-agent"].args[1]).toBe(mcpPkg().name);
+      expect(cfg.mcpServers["sso-integration-agent"].args[1]).toBe(`${mcpPkg().name}@latest`);
     }
     // skills have frontmatter and match core
     // skills have frontmatter

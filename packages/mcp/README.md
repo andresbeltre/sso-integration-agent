@@ -9,7 +9,7 @@ Requires Node.js 20 or later.
 Every app runs the same command:
 
 ```
-npx -y @sso-integration-agent/mcp
+npx -y @sso-integration-agent/mcp@latest
 ```
 
 The config for a stdio server in most apps (`mcpServers` shape):
@@ -19,7 +19,7 @@ The config for a stdio server in most apps (`mcpServers` shape):
   "mcpServers": {
     "sso-integration-agent": {
       "command": "npx",
-      "args": ["-y", "@sso-integration-agent/mcp"]
+      "args": ["-y", "@sso-integration-agent/mcp@latest"]
     }
   }
 }
