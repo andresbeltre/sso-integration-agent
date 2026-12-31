@@ -3,7 +3,7 @@
 // real tenant. It proves the plumbing (browser driver, test app, artifact
 // capture, verify), not any vendor's behaviour.
 //
-//   npm run selftest
+//   pnpm selftest
 //
 // Cases:
 //   saml-ok         mock SAML IdP signs a correct assertion        -> pass

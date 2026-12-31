@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const core = await import(resolve(here, "../../packages/core/dist/index.js")).catch(() => {
-  throw new Error("Build the repo first: npm run build (from the repo root).");
+  throw new Error("Build the repo first: pnpm build (from the repo root).");
 });
 
 export const TARGETS = ["entra-saml", "entra-oidc", "okta-saml", "okta-oidc", "google-saml"];

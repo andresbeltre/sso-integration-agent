@@ -46,9 +46,10 @@ Optional environment variables go in `env`:
 ```bash
 git clone https://github.com/andresbeltre/sso-integration-agent.git
 cd sso-integration-agent
-npm install
-npm run build
-npm run check:mcp   # should print: MCP ROUNDTRIP OK (<n> tools)
+corepack enable   # once, if pnpm isn't installed
+pnpm install
+pnpm build
+pnpm check:mcp   # should print: MCP ROUNDTRIP OK (<n> tools)
 echo "$PWD/packages/mcp/dist/bin/stdio.js"   # the absolute path for the config
 ```
 

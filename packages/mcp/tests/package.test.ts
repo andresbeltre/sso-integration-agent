@@ -11,10 +11,11 @@ it("package dependencies, version and transport boundaries hold", () => {
   // The bundles keep fast-xml-parser and the Anthropic SDK external, so they must be declared.
   expect(deps("mcp")).toEqual(["@modelcontextprotocol/sdk", "@sso-integration-agent/core", "fast-xml-parser"]);
   expect(deps("cli")).toEqual(expect.arrayContaining(["@anthropic-ai/sdk", "fast-xml-parser"]));
-  // All packages and the plugin release together, and each pins the matching core.
+  // All packages and the plugin release together. mcp and cli take core from this workspace;
+  // pnpm writes core's exact version into each when it packs them.
   for (const pkg of ["mcp", "cli"]) {
     expect(manifest(pkg).version, pkg).toBe(VERSION);
-    expect(manifest(pkg).dependencies["@sso-integration-agent/core"], pkg).toBe(VERSION);
+    expect(manifest(pkg).dependencies["@sso-integration-agent/core"], pkg).toBe("workspace:*");
   }
   expect(manifest("core").version).toBe(VERSION);
   expect(JSON.parse(read("../../../plugins/claude-code/.claude-plugin/plugin.json")).version).toBe(VERSION);

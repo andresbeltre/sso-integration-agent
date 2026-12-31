@@ -170,7 +170,7 @@ export async function startServer(overrides = {}, env = process.env) {
   };
 }
 
-// `npm run server`: start it and leave it running, for a manual sign-in.
+// `pnpm server`: start it and leave it running, for a manual sign-in.
 if (import.meta.url === `file://${process.argv[1]}`) {
   const s = await startServer();
   console.log(`Test app (${s.config.protocol}) at ${s.url}/ ; results in ${s.config.outDir}`);

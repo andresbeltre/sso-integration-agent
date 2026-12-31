@@ -2,21 +2,21 @@
   "name": "sso-integration-agent-workspace",
   "private": true,
   "type": "module",
-  "workspaces": [
-    "packages/*"
-  ],
+  "packageManager": "pnpm@10.28.0",
   "scripts": {
+    "preinstall": "node scripts/require-pnpm.mjs",
     "build": "tsc -b && node scripts/bundle.mjs",
     "typecheck": "tsc -b",
     "test": "vitest run",
     "test:watch": "vitest",
     "sync:skill": "tsc -b && node scripts/sync-skill.mjs",
-    "check:mcp": "npm run build && node scripts/mcp-roundtrip.mjs packages/mcp/dist/bin/stdio.js",
+    "check:mcp": "pnpm build && node scripts/mcp-roundtrip.mjs packages/mcp/dist/bin/stdio.js",
     "docs:coverage": "tsc -b && node scripts/gen-coverage-doc.mjs",
     "docs:setup": "tsc -b && node scripts/gen-setup-doc.mjs",
     "demo:broken": "tsc -b && tsx packages/cli/src/index.ts audit -i fixtures/saml-response-broken.xml --idp-metadata fixtures/idp-metadata.xml --sp-metadata fixtures/sp-metadata.xml",
     "demo:expired": "tsc -b && tsx packages/cli/src/index.ts audit -i fixtures/saml-response-expired.xml",
-    "demo:error": "tsc -b && tsx packages/cli/src/index.ts audit --text AADSTS50105"
+    "demo:error": "tsc -b && tsx packages/cli/src/index.ts audit --text AADSTS50105",
+    "check:pack": "bash scripts/check-pack.sh"
   },
   "devDependencies": {
     "@types/node": "^22.13.10",
@@ -26,6 +26,7 @@
     "vitest": "^3.0.8"
   },
   "engines": {
-    "node": ">=20.0.0"
+    "node": ">=20.0.0",
+    "pnpm": ">=10"
   }
 }

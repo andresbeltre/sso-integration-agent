@@ -11,7 +11,7 @@ let client: Client;
 
 beforeAll(async () => {
   if (!existsSync(binPath)) {
-    throw new Error("packages/mcp/dist/bin/stdio.js is missing: run `npm run build` first");
+    throw new Error("packages/mcp/dist/bin/stdio.js is missing: run `pnpm build` first");
   }
   client = new Client({ name: "e2e-client", version: "0.0.0" });
   const transport = new StdioClientTransport({

@@ -54,8 +54,8 @@ On your computer, with Node 20 or later:
 
 ```bash
 git clone https://github.com/andresbeltre/sso-integration-agent && cd sso-integration-agent
-npm ci && npm run build
-cd e2e/live && npm install && npx playwright install chromium && npm run selftest   # must print SELFTEST PASSED
+pnpm install && pnpm build
+cd e2e/live && pnpm install && pnpm exec playwright install chromium && pnpm selftest   # must print SELFTEST PASSED
 cd ../..
 ```
 
@@ -100,21 +100,21 @@ Then start `claude` in the repo and ask it to "run the Entra live test in docs/t
 Every Graph write is shown to you for confirmation before it runs.
 
 **SAML (`entra-saml`)**
-1. `LIVE_TARGET=entra-saml LIVE_NAME_ID_FORMAT=email npm run plan` in `e2e/live`. This is the runbook, and the values the app has to have.
+1. `LIVE_TARGET=entra-saml LIVE_NAME_ID_FORMAT=email pnpm plan` in `e2e/live`. This is the runbook, and the values the app has to have.
 2. Create the app from the non-gallery application template (`POST /applicationTemplates/{id}/instantiate`). Set the service principal's `preferredSingleSignOnMode` to `saml`. Set the application's identifier to `urn:sso-integration-agent:live-test` and its reply URL to `https://localhost:8443/saml/acs`.
 3. Add a claims mapping policy for an email NameID, and assign it to the service principal.
 4. Add a SAML signing certificate (`addTokenSigningCertificate`) and assign the test user.
 5. Download the app's federation metadata. Run `verify` before sign-in: the expected verdict is `ready-to-test`.
-6. `npm run signin` with `LIVE_IDP_METADATA` set to that file: the app must accept the sign-in and `verify` must say `working`.
+6. `pnpm signin` with `LIVE_IDP_METADATA` set to that file: the app must accept the sign-in and `verify` must say `working`.
 7. **Negative test:** change the identifier to add a trailing slash, then sign in again. Expect Entra to refuse (AADSTS) or the app to reject the response, and expect `verify` or `triage_error` to name the cause. Then put the identifier back.
 8. Compare each step of the runbook with what the Graph objects show (field names and values), and record the results.
 
 **OIDC (`entra-oidc`)**
-1. `LIVE_TARGET=entra-oidc npm run plan`.
+1. `LIVE_TARGET=entra-oidc pnpm plan`.
 2. Create an app registration: single tenant, web redirect URI `https://localhost:8443/oidc/callback`. Add a client secret.
    - Graph returns the secret once, to the agent. The agent puts it in `LIVE_CLIENT_SECRET` for its own commands only, never in a file or the results. It lives only as long as the test app, which step 4 deletes.
    - Assign the test user.
-3. `npm run signin` with `LIVE_ISSUER=https://login.microsoftonline.com/<tenant-id>/v2.0` and `LIVE_CLIENT_ID`. Then a negative test: a redirect URI with a different port.
+3. `pnpm signin` with `LIVE_ISSUER=https://login.microsoftonline.com/<tenant-id>/v2.0` and `LIVE_CLIENT_ID`. Then a negative test: a redirect URI with a different port.
 4. **Cleanup:** delete both apps, their service principals, and the claims mapping policy.
 
 ## What this route doesn't prove

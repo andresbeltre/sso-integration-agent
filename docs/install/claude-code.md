@@ -56,9 +56,10 @@ The same server as JSON (for `.mcp.json`, or `claude mcp add-json sso-integratio
 ```bash
 git clone https://github.com/andresbeltre/sso-integration-agent.git
 cd sso-integration-agent
-npm install
-npm run build
-npm run check:mcp   # should print: MCP ROUNDTRIP OK (<n> tools)
+corepack enable   # once, if pnpm isn't installed
+pnpm install
+pnpm build
+pnpm check:mcp   # should print: MCP ROUNDTRIP OK (<n> tools)
 claude mcp add --transport stdio --scope user sso-integration-agent -- node "$PWD/packages/mcp/dist/bin/stdio.js"
 ```
 

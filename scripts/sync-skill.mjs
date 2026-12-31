@@ -1,5 +1,5 @@
 // Copies AUDIT_METHOD and SETUP_METHOD from the built core package into the
-// plugin's skills. Idempotent. Run via `npm run sync:skill` (builds first).
+// plugin's skills. Idempotent. Run via `pnpm sync:skill` (builds first).
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath, pathToFileURL } from "node:url";
 

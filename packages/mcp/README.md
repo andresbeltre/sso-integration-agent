@@ -41,8 +41,9 @@ Exact steps per app, each with a verification step:
 ```bash
 git clone https://github.com/andresbeltre/sso-integration-agent.git
 cd sso-integration-agent
-npm install
-npm run build
+corepack enable   # once, if pnpm isn't installed
+pnpm install
+pnpm build
 ```
 
 Then point your app at Node and the built entry point, using absolute paths:
@@ -58,10 +59,10 @@ Then point your app at Node and the built entry point, using absolute paths:
 }
 ```
 
-Run `npm run build` again after pulling changes. To check that the server starts and answers without any app, run this from the repo root:
+Run `pnpm build` again after pulling changes. To check that the server starts and answers without any app, run this from the repo root:
 
 ```bash
-npm run check:mcp
+pnpm check:mcp
 ```
 
 It builds, starts `node packages/mcp/dist/bin/stdio.js`, completes the MCP handshake, lists the tools, calls one, and prints `MCP ROUNDTRIP OK (<n> tools)`. It exits non-zero on failure.

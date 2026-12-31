@@ -11,12 +11,12 @@ The full protocol for testers, including which accounts are needed and what to r
 ## Setup
 
 ```bash
-npm ci && npm run build        # from the repo root: the harness uses packages/*/dist
-cd e2e/live && npm install
-npm run selftest               # mock IdPs on this machine; must print SELFTEST PASSED
+pnpm install && pnpm build        # from the repo root: the harness uses packages/*/dist
+cd e2e/live && pnpm install
+pnpm selftest               # mock IdPs on this machine; must print SELFTEST PASSED
 ```
 
-`npm run selftest` runs the whole harness against a mock SAML IdP that signs with `xml-crypto`, and against `oidc-provider` on HTTPS. It has three cases: SAML that works, SAML with the wrong audience (the app must reject it and verify must fail the audience check), and OIDC that works. It proves the plumbing, not any vendor's behaviour.
+`pnpm selftest` runs the whole harness against a mock SAML IdP that signs with `xml-crypto`, and against `oidc-provider` on HTTPS. It has three cases: SAML that works, SAML with the wrong audience (the app must reject it and verify must fail the audience check), and OIDC that works. It proves the plumbing, not any vendor's behaviour.
 
 If Playwright's own browser isn't installed, set `LIVE_CHROMIUM_PATH` to a Chromium binary. In Claude Code cloud sessions that's `/opt/pw-browsers/chromium`.
 
@@ -35,12 +35,12 @@ If Playwright's own browser isn't installed, set `LIVE_CHROMIUM_PATH` to a Chrom
 | `LIVE_OUT_DIR` | all | default `out/<target>-<time>` (git-ignored) |
 
 ```bash
-LIVE_TARGET=okta-saml npm run plan            # the runbook, with this app's values filled in
+LIVE_TARGET=okta-saml pnpm plan            # the runbook, with this app's values filled in
 # ...follow it in the admin console, download the IdP metadata...
-LIVE_TARGET=okta-saml LIVE_IDP_METADATA=~/okta-idp.xml npm run signin
+LIVE_TARGET=okta-saml LIVE_IDP_METADATA=~/okta-idp.xml pnpm signin
 ```
 
-`npm run server` starts the test app alone, for a sign-in by hand. Its SP metadata is at `/saml/metadata`.
+`pnpm server` starts the test app alone, for a sign-in by hand. Its SP metadata is at `/saml/metadata`.
 
 Each run writes these files to the output directory:
 

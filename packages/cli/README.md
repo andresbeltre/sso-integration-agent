@@ -21,8 +21,9 @@ sso-integration-agent --version
 ```bash
 git clone https://github.com/andresbeltre/sso-integration-agent.git
 cd sso-integration-agent
-npm install
-npm run build
+corepack enable   # once, if pnpm isn't installed
+pnpm install
+pnpm build
 node packages/cli/dist/bin/index.js audit --help
 ```
 
