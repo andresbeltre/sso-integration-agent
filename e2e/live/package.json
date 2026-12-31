@@ -2,7 +2,7 @@
   "name": "sso-integration-agent-live-tests",
   "private": true,
   "type": "module",
-  "description": "Live-tenant tests: a local test app (SAML SP and OIDC client) and a browser driver that sign in through a real IdP, then run sso-integration-agent verify on what came back.",
+  "description": "Live-tenant tests: a local test app (SAML SP and OIDC client) and a browser driver that sign in through a real IdP, then run sso-auditor verify on what came back.",
   "scripts": {
     "plan": "node plan.mjs",
     "server": "node server.mjs",

@@ -2,7 +2,7 @@
 // an OIDC client in one HTTPS server on localhost. It does what a real app
 // does with a sign-in (signature, audience, issuer, nonce and expiry checks
 // by @node-saml/node-saml and openid-client) and keeps what it received so
-// `sso-integration-agent verify` can check it too.
+// `sso-auditor verify` can check it too.
 //
 // Configuration is read from the environment; see config.mjs.
 import { createServer } from "node:https";

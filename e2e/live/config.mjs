@@ -67,7 +67,7 @@ export function loadConfig(env = process.env, { forPlan = false } = {}) {
   };
 }
 
-/** The values to give `sso-integration-agent plan` for this target. */
+/** The values to give `sso-auditor plan` for this target. */
 export function planArgs(cfg) {
   return cfg.protocol === "saml"
     ? ["--idp", cfg.idpId, "--protocol", "saml", "--name", "SSO Integration Agent live test", "--entity-id", cfg.spEntityId, "--acs-url", cfg.acsUrl, ...(cfg.nameIdFormat ? ["--name-id-format", cfg.nameIdFormat] : [])]

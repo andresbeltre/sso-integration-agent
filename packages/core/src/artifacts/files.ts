@@ -48,7 +48,7 @@ export function parseAllowedDirs(value: string | undefined): { dirs: string[] | 
   if (entries.some((e) => !path.isAbsolute(e))) {
     return {
       dirs: [],
-      error: "SSO_INTEGRATION_AGENT_ALLOWED_DIRS contains a non-absolute entry; every entry must be an absolute path",
+      error: "SSO_AUDITOR_ALLOWED_DIRS contains a non-absolute entry; every entry must be an absolute path",
     };
   }
   return { dirs: entries.map((e) => path.resolve(e)) };
@@ -114,7 +114,7 @@ export async function readArtifactFile(
     }
     if (policy.allowedDirs !== null) {
       const dirs = await realDirs(policy.allowedDirs);
-      if (!dirs.some((d) => isInside(d, target))) fail("outside SSO_INTEGRATION_AGENT_ALLOWED_DIRS");
+      if (!dirs.some((d) => isInside(d, target))) fail("outside SSO_AUDITOR_ALLOWED_DIRS");
     }
   };
 

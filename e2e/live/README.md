@@ -1,6 +1,6 @@
 # Live-tenant tests
 
-A test app and a browser driver for proving the setup and verify workflow against real identity providers. The test app (`server.mjs`) is a SAML service provider and an OIDC client in one HTTPS server on `https://localhost:8443`. The driver (`signin.mjs`) signs a test user in through the IdP's real sign-in page, then runs `sso-integration-agent verify` on what the app received.
+A test app and a browser driver for proving the setup and verify workflow against real identity providers. The test app (`server.mjs`) is a SAML service provider and an OIDC client in one HTTPS server on `https://localhost:8443`. The driver (`signin.mjs`) signs a test user in through the IdP's real sign-in page, then runs `sso-auditor verify` on what the app received.
 
 The test app does what a real app does with a sign-in. `@node-saml/node-saml` checks the SAML signature, audience, issuer and time window. `openid-client` checks the ID token's signature, issuer, audience, nonce and expiry, with PKCE. A run passes only when the app accepts the sign-in **and** verify's verdict is `working`.
 

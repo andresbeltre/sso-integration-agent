@@ -1,5 +1,5 @@
 // Live sign-in: start the test app, drive a real browser through the IdP's
-// sign-in page as the test user, then run `sso-integration-agent verify` on what the
+// sign-in page as the test user, then run `sso-auditor verify` on what the
 // app received. Exit 0 only when the app accepted the sign-in AND verify's
 // verdict is "working".
 //
