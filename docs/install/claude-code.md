@@ -4,9 +4,9 @@
 
 Requires Node.js 20 or later.
 
-## Option A: the plugin (server + `sso-audit` skill)
+## Option A: the plugin (server + two skills)
 
-The plugin adds the MCP server and a skill that carries the audit workflow. In a Claude Code session:
+The plugin adds the MCP server and two skills: `sso-setup` (plan and verify a new integration) and `sso-audit` (diagnose a broken sign-in). In a Claude Code session:
 
 ```
 /plugin marketplace add andresbeltre/sso-integration-agent

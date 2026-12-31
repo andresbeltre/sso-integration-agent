@@ -65,7 +65,7 @@ Then use `node` and that absolute path:
 }
 ```
 
-On Windows, escape backslashes in JSON: `"C:\\Users\\you\\sso-integration-agent\\packages\\mcp\\dist\\stdio.js"`.
+On Windows, escape backslashes in JSON: `"C:\\Users\\you\\sso-integration-agent\\packages\\mcp\\dist\\bin\\stdio.js"`.
 
 ## Which files it can read
 

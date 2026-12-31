@@ -6,7 +6,7 @@
 
 Requires Node.js 20 or later.
 
-After the package is published, every app runs the same command:
+Every app runs the same command:
 
 ```
 npx -y @sso-integration-agent/mcp
@@ -114,7 +114,7 @@ Exports: `createServer(options?: { session?: AuditSession })`, `SERVER_NAME` (`"
 
 ## Dependencies
 
-`@sso-integration-agent/core` and `@modelcontextprotocol/sdk` ^1.32 (both MIT).
+`@sso-integration-agent/core`, `@modelcontextprotocol/sdk` ^1.32 and `fast-xml-parser` (all MIT). The server command is bundled, except for `fast-xml-parser`; the licences of the bundled libraries are in `dist/bin/THIRD_PARTY_LICENSES.txt`.
 
 ## License
 

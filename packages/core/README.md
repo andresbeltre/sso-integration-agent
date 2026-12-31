@@ -10,8 +10,6 @@ Use this package to build your own front end (another agent framework, a web ser
 
 Requires Node.js 20 or later. ESM only.
 
-After the package is published:
-
 ```bash
 npm install @sso-integration-agent/core
 ```
