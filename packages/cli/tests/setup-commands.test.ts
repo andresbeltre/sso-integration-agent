@@ -11,7 +11,7 @@ function capture() {
   return { io: { out: (s: string) => out.push(s), err: (s: string) => err.push(s) }, out, err };
 }
 
-describe("sso-auditor plan", () => {
+describe("sso-integration-agent plan", () => {
   it("lists covered integrations with no idp", async () => {
     const c = capture();
     expect(await runPlan({}, c.io)).toBe(0);
@@ -46,7 +46,7 @@ describe("sso-auditor plan", () => {
   });
 });
 
-describe("sso-auditor verify", () => {
+describe("sso-integration-agent verify", () => {
   it("exits 2 on a broken integration and names the fix", async () => {
     const c = capture();
     const code = await runVerify(

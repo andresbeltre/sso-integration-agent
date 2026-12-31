@@ -1,5 +1,5 @@
 {
-  "name": "sso-auditor-workspace",
+  "name": "sso-integration-agent-workspace",
   "private": true,
   "type": "module",
   "workspaces": [

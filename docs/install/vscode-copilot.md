@@ -13,7 +13,7 @@ User-level file: `~/.copilot/mcp-config.json` (or `$COPILOT_HOME/mcp-config.json
 ```json
 {
   "mcpServers": {
-    "sso-auditor": {
+    "sso-integration-agent": {
       "type": "stdio",
       "command": "npx",
       "args": ["-y", "@sso-integration-agent/mcp"],
@@ -23,7 +23,7 @@ User-level file: `~/.copilot/mcp-config.json` (or `$COPILOT_HOME/mcp-config.json
 }
 ```
 
-Optional: `"env": { "SSO_AUDITOR_ALLOWED_DIRS": "/Users/you/sso-cases" }` (string values).
+Optional: `"env": { "SSO_INTEGRATION_AGENT_ALLOWED_DIRS": "/Users/you/sso-cases" }` (string values).
 
 ## Option B: `.vscode/mcp.json` (deprecated format)
 
@@ -32,7 +32,7 @@ In a workspace, `.vscode/mcp.json`:
 ```json
 {
   "servers": {
-    "sso-auditor": {
+    "sso-integration-agent": {
       "type": "stdio",
       "command": "npx",
       "args": ["-y", "@sso-integration-agent/mcp"]
@@ -44,7 +44,7 @@ In a workspace, `.vscode/mcp.json`:
 Or add it to your user profile from a shell:
 
 ```bash
-code --add-mcp '{"name":"sso-auditor","type":"stdio","command":"npx","args":["-y","@sso-integration-agent/mcp"]}'
+code --add-mcp '{"name":"sso-integration-agent","type":"stdio","command":"npx","args":["-y","@sso-integration-agent/mcp"]}'
 ```
 
 ## From source
@@ -62,7 +62,7 @@ Replace the command in either format with `node` and the absolute path:
 ```json
 {
   "mcpServers": {
-    "sso-auditor": {
+    "sso-integration-agent": {
       "type": "stdio",
       "command": "node",
       "args": ["/Users/you/sso-integration-agent/packages/mcp/dist/stdio.js"],
@@ -74,14 +74,14 @@ Replace the command in either format with `node` and the absolute path:
 
 ## Which files it can read
 
-Paths must be absolute. The docs say the Local harness (Option B) gives servers the workspace folders as MCP roots, so reads are limited to the open workspace; with the Copilot config (Option A) the workspace folders don't set the roots, so the roots Copilot shares may not include the open folder. If the app supports MCP roots, the server reads only inside the folders the app shares, and refuses every read until it has them; if the app supports roots but shares no folders, every read is refused with "the client shared no folders (MCP roots)". If the app does not support roots, the server can read any absolute path your user account can read. Set `SSO_AUDITOR_ALLOWED_DIRS` to limit it either way. If the verify step below fails with a roots error under Option A, use Option B for now. Details: [docs/privacy.md](../privacy.md#path-rules).
+Paths must be absolute. The docs say the Local harness (Option B) gives servers the workspace folders as MCP roots, so reads are limited to the open workspace; with the Copilot config (Option A) the workspace folders don't set the roots, so the roots Copilot shares may not include the open folder. If the app supports MCP roots, the server reads only inside the folders the app shares, and refuses every read until it has them; if the app supports roots but shares no folders, every read is refused with "the client shared no folders (MCP roots)". If the app does not support roots, the server can read any absolute path your user account can read. Set `SSO_INTEGRATION_AGENT_ALLOWED_DIRS` to limit it either way. If the verify step below fails with a roots error under Option A, use Option B for now. Details: [docs/privacy.md](../privacy.md#path-rules).
 
 ## Verify
 
-1. Command Palette > **MCP: List Servers**: `sso-auditor` should be running (**Show Output** shows its log). Accept the trust prompt when VS Code asks to start it.
+1. Command Palette > **MCP: List Servers**: `sso-integration-agent` should be running (**Show Output** shows its log). Accept the trust prompt when VS Code asks to start it.
 2. Open the cloned `sso-integration-agent` folder, switch Copilot Chat to agent mode, and ask:
 
-   > Use the sso-auditor tools to audit fixtures/okta/saml-response-audience-mismatch.xml against fixtures/okta/sp-metadata.xml. Load them by absolute path.
+   > Use the sso-integration-agent tools to audit fixtures/okta/saml-response-audience-mismatch.xml against fixtures/okta/sp-metadata.xml. Load them by absolute path.
 
 3. Expand the tool calls in the chat to confirm they ran (a plausible answer alone doesn't prove the server is connected). You should see `load_artifact`, `parse_saml_response`, `parse_sp_metadata` and `compare_metadata`, and an answer naming an **audience mismatch**: the assertion's audience is `https://app.example.com/` (trailing slash) but the SP entity ID is `https://app.example.com`. The NameID appears masked as `s***@example.org`.
 

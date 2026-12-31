@@ -189,9 +189,9 @@ describe("I5 / Minor d path oracle", () => {
   it("dir allowlist also applies before stat", async () => {
     const allowed = tmp();
     const other = tmp();
-    const s = createSession({ env: { SSO_AUDITOR_ALLOWED_DIRS: allowed } });
+    const s = createSession({ env: { SSO_INTEGRATION_AGENT_ALLOWED_DIRS: allowed } });
     const r: any = await run("load_artifact", { path: join(other, "missing.xml") }, s);
-    expect(r.error).toContain("SSO_AUDITOR_ALLOWED_DIRS");
+    expect(r.error).toContain("SSO_INTEGRATION_AGENT_ALLOWED_DIRS");
   });
   it("an entry named ..foo inside the root is inside", async () => {
     const root = tmp();
