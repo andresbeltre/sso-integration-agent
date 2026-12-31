@@ -1,6 +1,6 @@
 # @sso-integration-agent/mcp
 
-`sso-integration-agent-mcp`: a local [MCP](https://modelcontextprotocol.io) server that gives your AI app the SSO diagnosis tools from [`@sso-integration-agent/core`](https://github.com/andresbeltre/sso-integration-agent/blob/main/packages/core/README.md). Your app's model does the reasoning, on your existing subscription; the server reads files, runs the checks and masks the results on your machine. It speaks stdio and makes no network calls.
+`sso-auditor-mcp`: a local [MCP](https://modelcontextprotocol.io) server that gives your AI app the SSO diagnosis tools from [`@sso-integration-agent/core`](https://github.com/andresbeltre/sso-integration-agent/blob/main/packages/core/README.md). Your app's model does the reasoning, on your existing subscription; the server reads files, runs the checks and masks the results on your machine. It speaks stdio and makes no network calls.
 
 ## Install
 
@@ -17,7 +17,7 @@ The config for a stdio server in most apps (`mcpServers` shape):
 ```json
 {
   "mcpServers": {
-    "sso-integration-agent": {
+    "sso-auditor": {
       "command": "npx",
       "args": ["-y", "@sso-integration-agent/mcp"]
     }
@@ -50,7 +50,7 @@ Then point your app at Node and the built entry point, using absolute paths:
 ```json
 {
   "mcpServers": {
-    "sso-integration-agent": {
+    "sso-auditor": {
       "command": "node",
       "args": ["/absolute/path/to/sso-integration-agent/packages/mcp/dist/stdio.js"]
     }
@@ -72,10 +72,10 @@ The server takes no command-line options. It reads two environment variables, wh
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `SSO_INTEGRATION_AGENT_MASK` | masking on | `off`, `false`, `0` or `no` (any case) turns off people-masking for every tool result. Cookies, tokens, passwords and signature values are still removed. Read the warning in [docs/privacy.md](https://github.com/andresbeltre/sso-integration-agent/blob/main/docs/privacy.md#mcp-server-masking-off) first. |
-| `SSO_INTEGRATION_AGENT_ALLOWED_DIRS` | unset | Only read files inside these absolute directories, separated by `:` (macOS/Linux) or `;` (Windows). If any entry is not absolute, every read is refused. |
+| `SSO_AUDITOR_MASK` | masking on | `off`, `false`, `0` or `no` (any case) turns off people-masking for every tool result. Cookies, tokens, passwords and signature values are still removed. Read the warning in [docs/privacy.md](https://github.com/andresbeltre/sso-integration-agent/blob/main/docs/privacy.md#mcp-server-masking-off) first. |
+| `SSO_AUDITOR_ALLOWED_DIRS` | unset | Only read files inside these absolute directories, separated by `:` (macOS/Linux) or `;` (Windows). If any entry is not absolute, every read is refused. |
 
-**File access.** Tools accept only absolute paths. If your app supports MCP roots, the server reads only inside the folders the app shares, and refuses every read until the app has sent that list (an app that supports roots but shares no folders gets every read refused); if the app does not support roots, any absolute path can be read (narrow it with `SSO_INTEGRATION_AGENT_ALLOWED_DIRS`). Files are limited to 10 MB, HAR files read by `extract_from_har` to 100 MB. Details: [Path rules](https://github.com/andresbeltre/sso-integration-agent/blob/main/docs/privacy.md#path-rules).
+**File access.** Tools accept only absolute paths. If your app supports MCP roots, the server reads only inside the folders the app shares, and refuses every read until the app has sent that list (an app that supports roots but shares no folders gets every read refused); if the app does not support roots, any absolute path can be read (narrow it with `SSO_AUDITOR_ALLOWED_DIRS`). Files are limited to 10 MB, HAR files read by `extract_from_har` to 100 MB. Details: [Path rules](https://github.com/andresbeltre/sso-integration-agent/blob/main/docs/privacy.md#path-rules).
 
 ## What it provides
 
@@ -110,7 +110,7 @@ const server = createServer({ session: createSession() }); // session is optiona
 await server.connect(new StdioServerTransport());
 ```
 
-Exports: `createServer(options?: { session?: AuditSession })`, `SERVER_NAME` (`"sso-integration-agent"`), `VERSION`, `toMcpTool`, `toCallToolResult`, `PROMPTS`, `renderPrompt`, `listClientRoots`. `server.ts` imports no transport, so another transport (for example Streamable HTTP) can be added in its own entry file.
+Exports: `createServer(options?: { session?: AuditSession })`, `SERVER_NAME` (`"sso-auditor"`), `VERSION`, `toMcpTool`, `toCallToolResult`, `PROMPTS`, `renderPrompt`, `listClientRoots`. `server.ts` imports no transport, so another transport (for example Streamable HTTP) can be added in its own entry file.
 
 ## Dependencies
 

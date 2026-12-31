@@ -1,5 +1,5 @@
 {
-  "name": "sso-integration-agent",
+  "name": "sso-auditor",
   "displayName": "SSO Integration Agent",
   "version": "0.1.0",
   "description": "Set up SSO integrations step by step and verify them before and after the first sign-in; diagnose broken SSO logins from screenshots, error codes, SAML responses, JWTs and metadata. Uses the SSO Integration Agent MCP server.",

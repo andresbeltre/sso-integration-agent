@@ -27,19 +27,19 @@ Every SSO integration goes through the same stages, whichever IdP and app you co
 
 | Stage | What happens | What the agent does | Tool / command |
 |---|---|---|---|
-| 1. Requirements | The app's team gives you its SAML metadata, or its entity ID, ACS URL, NameID format and attributes (OIDC: redirect URIs and client type). | Reads the SP metadata locally and fills the values from it. Flags values that will fail: an ACS URL that isn't in the metadata, a trailing-slash entity ID, an underscore in an Okta Single sign-on URL, `http://` redirect URIs. | `plan_integration` · `sso-integration-agent plan` |
-| 2. IdP configuration | An IdP admin creates the app in Entra ID, Okta or Google Workspace. | Gives the admin numbered steps with the console's menu paths and field names, filled with this app's values, each citing the vendor page it comes from. | `plan_integration` · `sso-integration-agent plan` |
+| 1. Requirements | The app's team gives you its SAML metadata, or its entity ID, ACS URL, NameID format and attributes (OIDC: redirect URIs and client type). | Reads the SP metadata locally and fills the values from it. Flags values that will fail: an ACS URL that isn't in the metadata, a trailing-slash entity ID, an underscore in an Okta Single sign-on URL, `http://` redirect URIs. | `plan_integration` · `sso-auditor plan` |
+| 2. IdP configuration | An IdP admin creates the app in Entra ID, Okta or Google Workspace. | Gives the admin numbered steps with the console's menu paths and field names, filled with this app's values, each citing the vendor page it comes from. | `plan_integration` · `sso-auditor plan` |
 | 3. Handoff | The IdP's values (SSO URL, issuer, certificate; or client ID, secret and issuer) go back into the app. | Lists which IdP value goes into which app field, and which are secrets. | the plan's handoff list |
-| 4. Pre-flight check | Before anyone signs in. | Checks the IdP metadata or OIDC discovery document: endpoints, the signing certificate's dates, and that both sides agree on entity ID, ACS URL or issuer. | `verify_integration` · `sso-integration-agent verify` |
-| 5. Test sign-in | A test user signs in. | Checks the real SAML response or ID token: status, issuer, audience, destination, signature, NameID format and validity, or iss, aud, alg, kid and lifetime. Says who fixes each failure. | `verify_integration` · `sso-integration-agent verify` |
-| 6. Go-live and after | Real users sign in; certificates roll over; something changes on one side. | Diagnoses a broken sign-in from an error code or screenshot first, then asks for the one piece of evidence that settles it (SAML trace, HAR, IdP log). Re-running the pre-flight check catches an expiring certificate. | `triage_error`, `extract_from_har`, the audit tools · `sso-integration-agent audit` |
+| 4. Pre-flight check | Before anyone signs in. | Checks the IdP metadata or OIDC discovery document: endpoints, the signing certificate's dates, and that both sides agree on entity ID, ACS URL or issuer. | `verify_integration` · `sso-auditor verify` |
+| 5. Test sign-in | A test user signs in. | Checks the real SAML response or ID token: status, issuer, audience, destination, signature, NameID format and validity, or iss, aud, alg, kid and lifetime. Says who fixes each failure. | `verify_integration` · `sso-auditor verify` |
+| 6. Go-live and after | Real users sign in; certificates roll over; something changes on one side. | Diagnoses a broken sign-in from an error code or screenshot first, then asks for the one piece of evidence that settles it (SAML trace, HAR, IdP log). Re-running the pre-flight check catches an expiring certificate. | `triage_error`, `extract_from_har`, the audit tools · `sso-auditor audit` |
 
 ### When to pull it in
 
 - **You're onboarding a new app to SSO.** Start at stage 1 with the app's metadata or values. Use the plan as the change ticket's runbook, and give the handoff list to whoever configures the app.
 - **Someone else configured the IdP and you need to know it's right before go-live.** Export the IdP metadata (or save the discovery document) and run stage 4, then stage 5 after one test sign-in.
 - **A user reports they can't sign in.** Go to stage 6 with the screenshot or error code. Many cases end there.
-- **In CI or a change process.** `sso-integration-agent plan` exits 2 when values are missing or wrong, and `sso-integration-agent verify` exits 2 when a check fails, so either can gate a pipeline. Neither calls a model.
+- **In CI or a change process.** `sso-auditor plan` exits 2 when values are missing or wrong, and `sso-auditor verify` exits 2 when a check fails, so either can gate a pipeline. Neither calls a model.
 
 What it does not do: it doesn't sign in to your IdP or change its settings (the steps are for a person to follow), and it doesn't verify signature values (the app does that with the IdP's key).
 
@@ -48,7 +48,7 @@ What it does not do: it doesn't sign in to your IdP or change its settings (the 
 **Plan a setup.** Give it the IdP, the protocol and the app's SP metadata:
 
 ```bash
-sso-integration-agent plan --idp okta --protocol saml --name Payroll --sp-metadata ./sp-metadata.xml --name-id-format email
+sso-auditor plan --idp okta --protocol saml --name Payroll --sp-metadata ./sp-metadata.xml --name-id-format email
 ```
 
 It prints the Okta admin's steps (Applications and Resources > Applications > Create App Integration, then Single sign-on URL, Audience URI (SP Entity ID), Name ID format and the rest, filled with Payroll's values), what to hand back to the app, and any preflight errors. In an AI app, `plan_integration` returns the same plan.
@@ -56,7 +56,7 @@ It prints the Okta admin's steps (Applications and Resources > Applications > Cr
 **Check it.** After a test sign-in, give it the IdP metadata and the SAML response:
 
 ```bash
-sso-integration-agent verify --protocol saml --idp-metadata ./idp-metadata.xml --saml-response ./response.xml --entity-id https://app.example.com
+sso-auditor verify --protocol saml --idp-metadata ./idp-metadata.xml --saml-response ./response.xml --entity-id https://app.example.com
 ```
 
 With the repo's [`fixtures/okta/saml-response-audience-mismatch.xml`](fixtures/okta/saml-response-audience-mismatch.xml) it fails one check and names the fix:
@@ -95,7 +95,7 @@ The app turns this into an answer. The user isn't assigned to the application in
 
 **Diagnose from files.** Ask the app to audit a SAML response against the SP's metadata, by absolute path:
 
-> Audit /Users/you/cases/saml-response.xml against /Users/you/cases/sp-metadata.xml with sso-integration-agent.
+> Audit /Users/you/cases/saml-response.xml against /Users/you/cases/sp-metadata.xml with sso-auditor.
 
 The server loads both files locally (`load_artifact`), parses them, and runs `compare_metadata`. With the repo's [`fixtures/okta/saml-response-audience-mismatch.xml`](fixtures/okta/saml-response-audience-mismatch.xml) it reports:
 
@@ -109,8 +109,8 @@ The model sees the NameID as `s***@example.org` and the name attributes as `pers
 
 | You are | Use | What it is |
 |---|---|---|
-| Using an AI app (Claude Code, Claude Desktop, Codex, Gemini/Antigravity CLI, Cursor, VS Code + Copilot) | [`@sso-integration-agent/mcp`](packages/mcp/README.md) | Local MCP server (`sso-integration-agent-mcp`). Your app's model does the reasoning on your subscription. No API key. |
-| Scripting, running in CI, or you have no AI app | [`@sso-integration-agent/cli`](packages/cli/README.md) | `sso-integration-agent plan` and `sso-integration-agent verify` (offline, no key), and `sso-integration-agent audit`, which calls Claude (`claude-opus-5-5` by default) with your Anthropic API key. |
+| Using an AI app (Claude Code, Claude Desktop, Codex, Gemini/Antigravity CLI, Cursor, VS Code + Copilot) | [`@sso-integration-agent/mcp`](packages/mcp/README.md) | Local MCP server (`sso-auditor-mcp`). Your app's model does the reasoning on your subscription. No API key. |
+| Scripting, running in CI, or you have no AI app | [`@sso-integration-agent/cli`](packages/cli/README.md) | `sso-auditor plan` and `sso-auditor verify` (offline, no key), and `sso-auditor audit`, which calls Claude (`claude-opus-5-5` by default) with your Anthropic API key. |
 | Building your own tool or agent | [`@sso-integration-agent/core`](packages/core/README.md) | The library: setup guides and planner, integration checks, parsers, error catalog, masking, HAR extraction, tool registry. No network, no AI calls. |
 
 `mcp` and `cli` both depend on `core`; they don't depend on each other.
@@ -121,11 +121,11 @@ Every app runs `npx -y @sso-integration-agent/mcp`. Each page has the exact conf
 
 | App | One line | Page | Status |
 |---|---|---|---|
-| Claude Code | `claude mcp add --transport stdio --scope user sso-integration-agent -- npx -y @sso-integration-agent/mcp` | [claude-code.md](docs/install/claude-code.md) | Tested: pending maintainer verification |
-| Claude Desktop | add `"sso-integration-agent": { "command": "npx", "args": ["-y", "@sso-integration-agent/mcp"] }` under `mcpServers` in `claude_desktop_config.json` | [claude-desktop.md](docs/install/claude-desktop.md) | Tested: pending maintainer verification |
-| OpenAI Codex (CLI, IDE extension, app) | `codex mcp add sso-integration-agent -- npx -y @sso-integration-agent/mcp` | [codex.md](docs/install/codex.md) | Untested, written from the official docs |
+| Claude Code | `claude mcp add --transport stdio --scope user sso-auditor -- npx -y @sso-integration-agent/mcp` | [claude-code.md](docs/install/claude-code.md) | Tested: pending maintainer verification |
+| Claude Desktop | add `"sso-auditor": { "command": "npx", "args": ["-y", "@sso-integration-agent/mcp"] }` under `mcpServers` in `claude_desktop_config.json` | [claude-desktop.md](docs/install/claude-desktop.md) | Tested: pending maintainer verification |
+| OpenAI Codex (CLI, IDE extension, app) | `codex mcp add sso-auditor -- npx -y @sso-integration-agent/mcp` | [codex.md](docs/install/codex.md) | Untested, written from the official docs |
 | Gemini CLI / Antigravity CLI | add the same `mcpServers` entry to `~/.gemini/config/mcp_config.json` (Antigravity) or `~/.gemini/settings.json` (Gemini CLI) | [gemini-cli.md](docs/install/gemini-cli.md) | Untested, written from the official docs |
-| Cursor | add `"sso-integration-agent": { "type": "stdio", "command": "npx", "args": ["-y", "@sso-integration-agent/mcp"] }` under `mcpServers` in `~/.cursor/mcp.json` | [cursor.md](docs/install/cursor.md) | Untested, written from the official docs |
+| Cursor | add `"sso-auditor": { "type": "stdio", "command": "npx", "args": ["-y", "@sso-integration-agent/mcp"] }` under `mcpServers` in `~/.cursor/mcp.json` | [cursor.md](docs/install/cursor.md) | Untested, written from the official docs |
 | VS Code + GitHub Copilot | add the same `mcpServers` entry (with `"type": "stdio"`) to `~/.copilot/mcp-config.json` | [vscode-copilot.md](docs/install/vscode-copilot.md) | Untested, written from the official docs |
 
 "Tested: pending maintainer verification" means the maintainer will mark the page tested after running it end to end. The "Untested" pages follow each app's official docs (linked at the top of each page), and nobody has confirmed them in the app yet. Reports and fixes are welcome.
@@ -136,7 +136,7 @@ The plugin installs the MCP server plus two skills: `sso-setup` (plan and verify
 
 ```
 /plugin marketplace add andresbeltre/sso-integration-agent
-/plugin install sso-integration-agent@sso-integration-agent
+/plugin install sso-auditor@sso-auditor
 ```
 
 The plugin starts the server with `npx -y @sso-integration-agent/mcp`, so it needs the published package. Details and the one-step `--marketplace` form: [docs/install/claude-code.md](docs/install/claude-code.md).
@@ -151,17 +151,17 @@ Not supported directly. ChatGPT connects only to remote MCP servers over HTTPS, 
 npm install -g @sso-integration-agent/cli
 
 # Setup and checks: offline, no API key
-sso-integration-agent plan                       # list the covered IdP and protocol pairs
-sso-integration-agent plan --idp entra --protocol saml --name Payroll --sp-metadata sp.xml --name-id-format email
-sso-integration-agent plan --idp okta --protocol oidc --name Portal --redirect-uri https://portal.example.com/callback
-sso-integration-agent verify --protocol saml --idp-metadata idp.xml --sp-metadata sp.xml --entity-id https://payroll.example.com
-sso-integration-agent verify --protocol oidc --discovery openid-configuration.json --id-token id-token.jwt --client-id <client id>
+sso-auditor plan                       # list the covered IdP and protocol pairs
+sso-auditor plan --idp entra --protocol saml --name Payroll --sp-metadata sp.xml --name-id-format email
+sso-auditor plan --idp okta --protocol oidc --name Portal --redirect-uri https://portal.example.com/callback
+sso-auditor verify --protocol saml --idp-metadata idp.xml --sp-metadata sp.xml --entity-id https://payroll.example.com
+sso-auditor verify --protocol oidc --discovery openid-configuration.json --id-token id-token.jwt --client-id <client id>
 
 # Diagnosis with Claude
 export ANTHROPIC_API_KEY=sk-ant-...
-sso-integration-agent audit --text AADSTS50105
-sso-integration-agent audit -i saml-response.xml --idp-metadata idp.xml --sp-metadata sp.xml
-sso-integration-agent audit --image error.png    # screenshot, sent to Anthropic unmasked
+sso-auditor audit --text AADSTS50105
+sso-auditor audit -i saml-response.xml --idp-metadata idp.xml --sp-metadata sp.xml
+sso-auditor audit --image error.png    # screenshot, sent to Anthropic unmasked
 ```
 
 Every flag and environment variable is in [packages/cli/README.md](packages/cli/README.md).
@@ -173,7 +173,7 @@ Every flag and environment variable is in [packages/cli/README.md](packages/cli/
 - Cookies, `Authorization` headers, passwords, client secrets, tokens, signature values and SAML session indexes are always removed, even with masking off.
 - Pasted content and screenshots aren't protected: your AI app has already sent them to its provider.
 - The MCP server makes no network calls. The CLI talks only to the Anthropic API. No telemetry.
-- The MCP server reads only inside the folders your app shares (MCP roots), when the app supports them. Both the server and the CLI also honour `SSO_INTEGRATION_AGENT_ALLOWED_DIRS` if you set it (except for the CLI's `--image` file). The server refuses files over 10 MB, and HAR files over 100 MB.
+- The MCP server reads only inside the folders your app shares (MCP roots), when the app supports them. Both the server and the CLI also honour `SSO_AUDITOR_ALLOWED_DIRS` if you set it (except for the CLI's `--image` file). The server refuses files over 10 MB, and HAR files over 100 MB.
 
 Exactly what is masked, kept and removed in each mode: [docs/privacy.md](docs/privacy.md).
 
@@ -217,11 +217,11 @@ sso-integration-agent/
 │   │   │   ├── har/              HAR detection and extraction
 │   │   │   └── tools/            tool definitions, handlers, registry
 │   │   └── tests/
-│   ├── mcp/                      @sso-integration-agent/mcp (bin: sso-integration-agent-mcp)
+│   ├── mcp/                      @sso-integration-agent/mcp (bin: sso-auditor-mcp)
 │   │   ├── README.md
 │   │   ├── src/                  server.ts (tools, prompts, roots), stdio.ts (bin), index.ts, tools.ts, prompts.ts, roots.ts, version.ts
 │   │   └── tests/
-│   └── cli/                      @sso-integration-agent/cli (bin: sso-integration-agent)
+│   └── cli/                      @sso-integration-agent/cli (bin: sso-auditor)
 │       ├── README.md
 │       ├── src/                  index.ts (commander), cli.ts (audit), setup-commands.ts (plan, verify), agent/ (Claude loop, inputs), output/
 │       └── tests/
