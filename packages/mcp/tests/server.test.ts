@@ -30,30 +30,34 @@ function textOf(result: Awaited<ReturnType<Client["callTool"]>>): string {
 }
 
 describe("mcp server", () => {
-  it("lists every core tool", async () => {
-    const { tools } = await client.listTools();
-    expect(tools.map((t) => t.name)).toEqual([...TOOL_NAMES]);
-    for (const def of TOOL_DEFINITIONS) {
-      const tool = tools.find((t) => t.name === def.name);
-      expect(tool?.inputSchema).toEqual(def.input_schema);
-      expect(tool?.description).toBe(def.description);
+  it("lists every tool and sends the method as instructions", async () => {
+    // lists every core tool
+    {
+      const { tools } = await client.listTools();
+      expect(tools.map((t) => t.name)).toEqual([...TOOL_NAMES]);
+      for (const def of TOOL_DEFINITIONS) {
+        const tool = tools.find((t) => t.name === def.name);
+        expect(tool?.inputSchema).toEqual(def.input_schema);
+        expect(tool?.description).toBe(def.description);
+      }
     }
-  });
-
-  it("invalid input returns isError", async () => {
-    const result = await client.callTool({ name: "lookup_error_code", arguments: { code: 42 } });
-    expect(result.isError).toBe(true);
-    expect(textOf(result).startsWith("INVALID_INPUT:")).toBe(true);
-  });
-
-  it("unknown tool returns isError", async () => {
-    const result = await client.callTool({ name: "no_such_tool", arguments: {} });
-    expect(result.isError).toBe(true);
-    expect(textOf(result)).toContain("Unknown tool");
-  });
-
-  it("sends AUDIT_METHOD and SETUP_METHOD as instructions", () => {
+    // sends AUDIT_METHOD and SETUP_METHOD as instructions
     expect(client.getInstructions()).toBe(`${AUDIT_METHOD}\n${SETUP_METHOD}`);
     expect(client.getServerVersion()).toMatchObject({ name: "sso-integration-agent", version: "0.1.0" });
+  });
+
+  it("bad calls return isError", async () => {
+    // invalid input returns isError
+    {
+      const result = await client.callTool({ name: "lookup_error_code", arguments: { code: 42 } });
+      expect(result.isError).toBe(true);
+      expect(textOf(result).startsWith("INVALID_INPUT:")).toBe(true);
+    }
+    // unknown tool returns isError
+    {
+      const result = await client.callTool({ name: "no_such_tool", arguments: {} });
+      expect(result.isError).toBe(true);
+      expect(textOf(result)).toContain("Unknown tool");
+    }
   });
 });

@@ -3,14 +3,13 @@ import { ADFS_ENTRIES } from "../../src/catalog/adfs.js";
 import { matchMessage } from "../../src/catalog/index.js";
 
 describe("ADFS catalog", () => {
-  it("uses event-id kind for events and vendor-code for MSIS", () => {
+  it("matches messages and labels code kinds", () => {
+    // uses event-id kind for events and vendor-code for MSIS
     for (const e of ADFS_ENTRIES) {
       if (/^MSIS\d+$/.test(e.code)) expect(e.codeKind).toBe("vendor-code");
       if (/^Event \d+$/.test(e.code)) expect(e.codeKind).toBe("event-id");
     }
-  });
-
-  it("ranks the right entry first for real message text", () => {
+    // ranks the right entry first for real message text
     for (const [text, code] of [
       ["Error: Unknown Auth method was requested by the sign-in request", "adfs:msg:unknown-auth-method"],
       ["MSIS7042: The same client browser session has made '6' requests in the last '20' seconds. Contact your administrator for details.", "MSIS7042"],

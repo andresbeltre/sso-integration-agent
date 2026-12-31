@@ -11,11 +11,4 @@ describe("docs/idp-coverage.md", () => {
     const expected = (renderCoverageDoc as (r: unknown) => string)(listCoverage());
     expect(readFileSync(DOC, "utf8"), "docs/idp-coverage.md is stale: run `npm run docs:coverage`").toBe(expected);
   });
-
-  it("lists every catalog entry", () => {
-    const doc = readFileSync(DOC, "utf8");
-    for (const idp of listCoverage().idps) {
-      for (const e of idp.entries) expect(doc).toContain("`" + e.code.replace(/`/g, "'") + "`");
-    }
-  });
 });

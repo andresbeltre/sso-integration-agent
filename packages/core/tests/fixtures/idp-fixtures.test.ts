@@ -46,7 +46,8 @@ async function compare(idp: string, responseFile: string) {
 }
 
 describe("IdP fixtures (every IdP in CASES)", () => {
-  it("SAML responses parse cleanly and pass every compare_metadata check", async () => {
+  it("SAML responses, metadata and id tokens parse and agree", async () => {
+    // SAML responses parse cleanly and pass every compare_metadata check
     for (const [idp] of CASES) {
       const r = parseSamlXml(read(idp, "saml-response.xml"));
       expect(r.parseErrors, idp).toEqual([]);
@@ -57,9 +58,7 @@ describe("IdP fixtures (every IdP in CASES)", () => {
       }
       expect(checks.filter((c) => !c.passed), idp).toEqual([]);
     }
-  });
-
-  it("IdP metadata has a certificate and an SSO URL that detectIdp recognises", () => {
+    // IdP metadata has a certificate and an SSO URL that detectIdp recognises
     for (const [idp] of CASES) {
       const md = parseIdpMetadata(read(idp, "idp-metadata.xml"));
       expect(md.parseErrors, idp).toEqual([]);
@@ -67,9 +66,7 @@ describe("IdP fixtures (every IdP in CASES)", () => {
       expect(md.ssoServices[0]?.location, idp).toBeTruthy();
       expect(detectIdp({ url: md.ssoServices[0]!.location })?.idp).toBe(idp);
     }
-  });
-
-  it("id tokens decode with the expected issuer", () => {
+    // id tokens decode with the expected issuer
     for (const [idp, issRe] of CASES) {
       const t = decodeJwt(read(idp, "id-token.jwt"));
       expect(t.decodeError, idp).toBeNull();
@@ -77,14 +74,13 @@ describe("IdP fixtures (every IdP in CASES)", () => {
     }
   });
 
-  it("every IDP_INFO fixture path exists", () => {
+  it("fixture files exist and hold no real email domains", () => {
+    // every IDP_INFO fixture path exists
     for (const [idp] of CASES) {
       expect(IDP_INFO[idp].fixtures.length, idp).toBeGreaterThan(0);
       for (const f of IDP_INFO[idp].fixtures) expect(existsSync(join(ROOT, f)), f).toBe(true);
     }
-  });
-
-  it("contain only example.com/org/net email domains", () => {
+    // contain only example.com/org/net email domains
     for (const [idp] of CASES) {
       const dir = join(ROOT, "fixtures", idp);
       for (const f of readdirSync(dir)) {

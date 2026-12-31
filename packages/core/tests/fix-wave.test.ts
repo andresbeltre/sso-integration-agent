@@ -31,26 +31,30 @@ const run = (name: string, input: Record<string, unknown>, session = createSessi
   executeTool(name, input, { session });
 
 describe("C1 load_artifact single-line files", () => {
-  it("does not echo names or opaque tokens, still shows real codes", async () => {
-    const dir = tmp();
-    const s = createSession({ env: {} });
-    for (const [file, text] of [["n.txt", "Jane Doeberg"], ["t.txt", "rt_9f8e7d6c5b4a3f2e1d0c9b8a"]] as const) {
-      writeFileSync(join(dir, file), text);
-      const r = await run("load_artifact", { path: join(dir, file) }, s);
-      const json = JSON.stringify(r);
-      expect(json).not.toContain(text);
-      expect(json).toContain("lookup_error_code");
+  it("does not echo names or tokens, with masking on or off", async () => {
+    // does not echo names or opaque tokens, still shows real codes
+    {
+      const dir = tmp();
+      const s = createSession({ env: {} });
+      for (const [file, text] of [["n.txt", "Jane Doeberg"], ["t.txt", "rt_9f8e7d6c5b4a3f2e1d0c9b8a"]] as const) {
+        writeFileSync(join(dir, file), text);
+        const r = await run("load_artifact", { path: join(dir, file) }, s);
+        const json = JSON.stringify(r);
+        expect(json).not.toContain(text);
+        expect(json).toContain("lookup_error_code");
+      }
+      writeFileSync(join(dir, "c.txt"), "AADSTS50105");
+      expect(JSON.stringify(await run("load_artifact", { path: join(dir, "c.txt") }, s))).toContain("AADSTS50105");
+      writeFileSync(join(dir, "c2.txt"), "invalid_grant");
+      expect(JSON.stringify(await run("load_artifact", { path: join(dir, "c2.txt") }, s))).toContain("invalid_grant");
     }
-    writeFileSync(join(dir, "c.txt"), "AADSTS50105");
-    expect(JSON.stringify(await run("load_artifact", { path: join(dir, "c.txt") }, s))).toContain("AADSTS50105");
-    writeFileSync(join(dir, "c2.txt"), "invalid_grant");
-    expect(JSON.stringify(await run("load_artifact", { path: join(dir, "c2.txt") }, s))).toContain("invalid_grant");
-  });
-  it("does not echo a name even with masking off", async () => {
-    const dir = tmp();
-    writeFileSync(join(dir, "n.txt"), "Jane Doeberg");
-    const r = await run("load_artifact", { path: join(dir, "n.txt") }, createSession({ mask: false, env: {} }));
-    expect(JSON.stringify(r)).not.toContain("Jane Doeberg");
+    // does not echo a name even with masking off
+    {
+      const dir = tmp();
+      writeFileSync(join(dir, "n.txt"), "Jane Doeberg");
+      const r = await run("load_artifact", { path: join(dir, "n.txt") }, createSession({ mask: false, env: {} }));
+      expect(JSON.stringify(r)).not.toContain("Jane Doeberg");
+    }
   });
 });
 
@@ -90,115 +94,130 @@ describe("I2 unknown attribute value does not redact the issuer", () => {
 
 describe("I3 IPs and phones inside URLs/URNs", () => {
   const on = (s: string) => maskPatterns(s, (k) => (k === "email" ? "E" : `<${k}>`));
-  it("leaves URL and URN spans alone", () => {
+  it("masking leaves URLs and URNs readable but not emails", async () => {
+    // leaves URL and URN spans alone
     expect(on('Destination="https://10.1.2.3/acs"')).toBe('Destination="https://10.1.2.3/acs"');
     expect(on("https://[2001:db8::1]:8443/x")).toBe("https://[2001:db8::1]:8443/x");
     expect(on("urn:example:host:10.1.2.3")).toBe("urn:example:host:10.1.2.3");
     expect(on("https://x.example/p/+14155550134")).toBe("https://x.example/p/+14155550134");
     expect(on("host 10.1.2.3 down")).toBe("host <ip> down");
-  });
-  it("still masks emails inside URLs", () => {
+    // still masks emails inside URLs
     expect(on("https://x.example/u/jane@c.com")).toBe("https://x.example/u/E");
-  });
-  it("tool output keeps Destination", async () => {
-    const r = await run("parse_saml_response", { xml: samlXml({ dest: "https://10.1.2.3/acs" }) });
-    expect(JSON.stringify(r)).toContain("https://10.1.2.3/acs");
+    // tool output keeps Destination
+    {
+      const r = await run("parse_saml_response", { xml: samlXml({ dest: "https://10.1.2.3/acs" }) });
+      expect(JSON.stringify(r)).toContain("https://10.1.2.3/acs");
+    }
   });
 });
 
 describe("Minor b OID attribute names", () => {
   const xml = samlXml({ attrs: attr("2.5.4.42", "Jane") });
-  it("survives in parse, load_artifact summary and decoded XML", async () => {
-    const dir = tmp();
-    writeFileSync(join(dir, "a.xml"), xml);
-    const s = createSession({ env: {} });
-    expect(JSON.stringify(await run("parse_saml_response", { xml }, s))).toContain('"2.5.4.42"');
-    const loaded = JSON.stringify(await run("load_artifact", { path: join(dir, "a.xml") }, s));
-    expect(loaded).toContain('"attributeNames":["2.5.4.42"]');
-    const dec = JSON.stringify(
-      await run("decode_saml_assertion", { base64: Buffer.from(xml).toString("base64") }, s),
-    );
-    expect(dec).toContain('Name=\\"2.5.4.42\\"');
-    expect(dec).not.toContain("Jane");
-  });
-  it("name keys survive in deep; free text is still masked", () => {
-    const m = new Masker({ enabled: true });
-    const out = m.deep({
-      attributeNames: ["2.5.4.42"], attribute: "2.5.4.42", source: "2.5.4.42",
-      name: "2.5.4.42", friendlyName: "2.5.4.42", text: "from 2.5.4.42", other: "2.5.4.42",
-    }) as Record<string, unknown>;
-    expect(out["attributeNames"]).toEqual(["2.5.4.42"]);
-    for (const k of ["attribute", "source", "name", "friendlyName"]) expect(out[k]).toBe("2.5.4.42");
-    expect(out["text"]).toMatch(/^from ip_/);
-    expect(out["other"]).toMatch(/^ip_/);
-  });
-  it("verdict quoting an OID attribute name survives", async () => {
-    const x = samlXml({ attrs: attr("2.5.4.42", "jdoe") });
-    const r = JSON.stringify(await run("check_identity_values", { content: x, expectedUser: "jdoe" }));
-    expect(r).toContain("2.5.4.42");
-    expect(r).not.toContain("ip_");
+  it("OID attribute names survive masking", async () => {
+    // survives in parse, load_artifact summary and decoded XML
+    {
+      const dir = tmp();
+      writeFileSync(join(dir, "a.xml"), xml);
+      const s = createSession({ env: {} });
+      expect(JSON.stringify(await run("parse_saml_response", { xml }, s))).toContain('"2.5.4.42"');
+      const loaded = JSON.stringify(await run("load_artifact", { path: join(dir, "a.xml") }, s));
+      expect(loaded).toContain('"attributeNames":["2.5.4.42"]');
+      const dec = JSON.stringify(
+        await run("decode_saml_assertion", { base64: Buffer.from(xml).toString("base64") }, s),
+      );
+      expect(dec).toContain('Name=\\"2.5.4.42\\"');
+      expect(dec).not.toContain("Jane");
+    }
+    // name keys survive in deep; free text is still masked
+    {
+      const m = new Masker({ enabled: true });
+      const out = m.deep({
+        attributeNames: ["2.5.4.42"], attribute: "2.5.4.42", source: "2.5.4.42",
+        name: "2.5.4.42", friendlyName: "2.5.4.42", text: "from 2.5.4.42", other: "2.5.4.42",
+      }) as Record<string, unknown>;
+      expect(out["attributeNames"]).toEqual(["2.5.4.42"]);
+      for (const k of ["attribute", "source", "name", "friendlyName"]) expect(out[k]).toBe("2.5.4.42");
+      expect(out["text"]).toMatch(/^from ip_/);
+      expect(out["other"]).toMatch(/^ip_/);
+    }
+    // verdict quoting an OID attribute name survives
+    {
+      const x = samlXml({ attrs: attr("2.5.4.42", "jdoe") });
+      const r = JSON.stringify(await run("check_identity_values", { content: x, expectedUser: "jdoe" }));
+      expect(r).toContain("2.5.4.42");
+      expect(r).not.toContain("ip_");
+    }
   });
 });
 
 describe("I4 stale masked tokens", () => {
-  it("unknown masked inputs are flagged, not compared", async () => {
-    const xml = samlXml({ attrs: attr("groups", "Finance") });
-    const s = createSession({ env: {} });
-    const a = s.addArtifact(xml);
-    const r: any = await run(
-      "check_identity_values",
-      { artifact_id: a.id, expectedUser: "user_deadbeef", expectedGroups: ["group_00000000"] },
-      s,
-    );
-    expect(r.success).toBe(true);
-    expect(r.data.expectedUser.every((e: any) => e.match === "unknown_masked_input")).toBe(true);
-    expect(r.data.groups.expected[0].match).toBe("unknown_masked_input");
-    expect(r.data.verdicts).toContain(
-      "A masked value was not recognised in this session; reload the artifact or pass the raw value.",
-    );
-    const r2: any = await run("check_identity_values", { artifact_id: a.id, expectedUser: "j***@contoso.com" }, s);
-    expect(r2.data.expectedUser.every((e: any) => e.match === "unknown_masked_input")).toBe(true);
-  });
-  it("a role_ input keeps its kind", async () => {
-    const xml = samlXml({ attrs: attr("groups", "Finance") + attr("role", "Admin") });
-    const s = createSession({ env: {} });
-    const a = s.addArtifact(xml);
-    const parsed = JSON.stringify(await run("parse_saml_response", { artifact_id: a.id }, s));
-    const roleTok = /role_[0-9a-f]{8}/.exec(parsed)![0];
-    const r: any = await run("check_identity_values", { artifact_id: a.id, expectedGroups: [roleTok] }, s);
-    expect(r.data.groups.expected[0].group).toBe(roleTok);
+  it("masked inputs are flagged or keep their kind", async () => {
+    // unknown masked inputs are flagged, not compared
+    {
+      const xml = samlXml({ attrs: attr("groups", "Finance") });
+      const s = createSession({ env: {} });
+      const a = s.addArtifact(xml);
+      const r: any = await run(
+        "check_identity_values",
+        { artifact_id: a.id, expectedUser: "user_deadbeef", expectedGroups: ["group_00000000"] },
+        s,
+      );
+      expect(r.success).toBe(true);
+      expect(r.data.expectedUser.every((e: any) => e.match === "unknown_masked_input")).toBe(true);
+      expect(r.data.groups.expected[0].match).toBe("unknown_masked_input");
+      expect(r.data.verdicts).toContain(
+        "A masked value was not recognised in this session; reload the artifact or pass the raw value.",
+      );
+      const r2: any = await run("check_identity_values", { artifact_id: a.id, expectedUser: "j***@contoso.com" }, s);
+      expect(r2.data.expectedUser.every((e: any) => e.match === "unknown_masked_input")).toBe(true);
+    }
+    // a role_ input keeps its kind
+    {
+      const xml = samlXml({ attrs: attr("groups", "Finance") + attr("role", "Admin") });
+      const s = createSession({ env: {} });
+      const a = s.addArtifact(xml);
+      const parsed = JSON.stringify(await run("parse_saml_response", { artifact_id: a.id }, s));
+      const roleTok = /role_[0-9a-f]{8}/.exec(parsed)![0];
+      const r: any = await run("check_identity_values", { artifact_id: a.id, expectedGroups: [roleTok] }, s);
+      expect(r.data.groups.expected[0].group).toBe(roleTok);
+    }
   });
 });
 
 describe("I5 / Minor d path oracle", () => {
-  it("reports outside before not-found, not-a-file or size", async () => {
-    const root = tmp();
-    const other = tmp();
-    mkdirSync(join(other, "sub"));
-    writeFileSync(join(other, "big.xml"), "x");
-    truncateSync(join(other, "big.xml"), MAX_ARTIFACT_BYTES + 1);
-    const s = createSession({ allowedRoots: [root], env: {} });
-    for (const p of [join(other, "missing.xml"), join(other, "sub"), join(other, "big.xml"), join(other, "no/such/dir/x.xml")]) {
-      const r: any = await run("load_artifact", { path: p }, s);
-      expect(r.error).toContain("outside");
-      expect(r.error).not.toMatch(/not found|regular|limit/);
+  it("refusals never reveal whether an outside path exists", async () => {
+    // reports outside before not-found, not-a-file or size
+    {
+      const root = tmp();
+      const other = tmp();
+      mkdirSync(join(other, "sub"));
+      writeFileSync(join(other, "big.xml"), "x");
+      truncateSync(join(other, "big.xml"), MAX_ARTIFACT_BYTES + 1);
+      const s = createSession({ allowedRoots: [root], env: {} });
+      for (const p of [join(other, "missing.xml"), join(other, "sub"), join(other, "big.xml"), join(other, "no/such/dir/x.xml")]) {
+        const r: any = await run("load_artifact", { path: p }, s);
+        expect(r.error).toContain("outside");
+        expect(r.error).not.toMatch(/not found|regular|limit/);
+      }
+      const inside: any = await run("load_artifact", { path: join(root, "missing.xml") }, s);
+      expect(inside.error).toContain("file not found");
     }
-    const inside: any = await run("load_artifact", { path: join(root, "missing.xml") }, s);
-    expect(inside.error).toContain("file not found");
-  });
-  it("dir allowlist also applies before stat", async () => {
-    const allowed = tmp();
-    const other = tmp();
-    const s = createSession({ env: { SSO_INTEGRATION_AGENT_ALLOWED_DIRS: allowed } });
-    const r: any = await run("load_artifact", { path: join(other, "missing.xml") }, s);
-    expect(r.error).toContain("SSO_INTEGRATION_AGENT_ALLOWED_DIRS");
-  });
-  it("an entry named ..foo inside the root is inside", async () => {
-    const root = tmp();
-    writeFileSync(join(root, "..foo"), "AADSTS50105");
-    const s = createSession({ allowedRoots: [root], env: {} });
-    const r: any = await run("load_artifact", { path: join(root, "..foo") }, s);
-    expect(r.success).toBe(true);
+    // dir allowlist also applies before stat
+    {
+      const allowed = tmp();
+      const other = tmp();
+      const s = createSession({ env: { SSO_INTEGRATION_AGENT_ALLOWED_DIRS: allowed } });
+      const r: any = await run("load_artifact", { path: join(other, "missing.xml") }, s);
+      expect(r.error).toContain("SSO_INTEGRATION_AGENT_ALLOWED_DIRS");
+    }
+    // an entry named ..foo inside the root is inside
+    {
+      const root = tmp();
+      writeFileSync(join(root, "..foo"), "AADSTS50105");
+      const s = createSession({ allowedRoots: [root], env: {} });
+      const r: any = await run("load_artifact", { path: join(root, "..foo") }, s);
+      expect(r.success).toBe(true);
+    }
   });
 });
 

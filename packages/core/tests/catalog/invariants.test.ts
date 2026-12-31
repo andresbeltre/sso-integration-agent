@@ -10,7 +10,8 @@ function hostOk(url: string): boolean {
 
 // Loops use expect.soft with a label, so one run names every bad entry.
 describe("catalog invariants", () => {
-  it("every entry is sourced, fixable and well formed", () => {
+  it("every entry, IdP and evidence item is officially sourced and well formed", () => {
+    // every entry is sourced, fixable and well formed
     expect(CATALOG.length).toBeGreaterThan(0);
     for (const e of CATALOG) {
       const id = `${e.idp} ${e.code}`;
@@ -27,46 +28,49 @@ describe("catalog invariants", () => {
       if (e.codeKind === "message-only") expect.soft(e.code, id).toMatch(/^(entra|okta|google|adfs|ping):msg:[a-z0-9-]+$/);
       for (const k of e.evidenceIfUnsolved) expect.soft(EVIDENCE.some((x) => x.kind === k), `${id}: ${k}`).toBe(true);
     }
-  });
-  it("every code and alias finds its own entry first", () => {
-    for (const e of CATALOG) {
-      for (const c of [e.code, ...(e.aliases ?? [])]) {
-        expect.soft(findEntries(c, e.idp)[0]?.code, `${e.idp} ${c}`).toBe(e.code);
-      }
-    }
-  });
-  it("has no duplicate idp+code (including aliases)", () => {
-    const seen = new Set<string>();
-    for (const e of CATALOG) {
-      for (const c of [e.code, ...(e.aliases ?? [])]) {
-        const key = `${e.idp}|${c.toLowerCase()}`;
-        expect(seen.has(key), key).toBe(false);
-        seen.add(key);
-      }
-    }
-  });
-  it("codes shared by more than one IdP are exactly the allow-list", () => {
-    const owners = new Map<string, Set<string>>();
-    for (const e of CATALOG) {
-      for (const c of [e.code, ...(e.aliases ?? [])]) {
-        const k = c.toLowerCase();
-        if (!owners.has(k)) owners.set(k, new Set());
-        owners.get(k)!.add(e.idp);
-      }
-    }
-    const shared = [...owners].filter(([, s]) => s.size > 1).map(([k]) => k).sort();
-    expect(shared).toEqual(["invalid_client", "invalid_grant"]);
-  });
-  it("listKnownCodes has no duplicates", () => {
-    const codes = listKnownCodes();
-    expect(codes.length).toBe(new Set(codes).size);
-  });
-  it("IdP and evidence sources are official, and evidence has steps", () => {
+    // IdP and evidence sources are official, and evidence has steps
     for (const info of Object.values(IDP_INFO)) expect.soft(hostOk(info.errorReferenceUrl), info.idp).toBe(true);
     for (const ev of EVIDENCE) {
       for (const u of [ev.sourceUrl, ...(ev.extraSourceUrls ?? [])]) expect.soft(hostOk(u), `${ev.kind}: ${u}`).toBe(true);
       expect.soft(ev.verification, ev.kind).toMatch(/^(vendor-docs|live-tenant)$/);
       expect.soft(ev.steps.length, ev.kind).toBeGreaterThanOrEqual(2);
+    }
+  });
+  it("codes are findable and unique", () => {
+    // every code and alias finds its own entry first
+    for (const e of CATALOG) {
+      for (const c of [e.code, ...(e.aliases ?? [])]) {
+        expect.soft(findEntries(c, e.idp)[0]?.code, `${e.idp} ${c}`).toBe(e.code);
+      }
+    }
+    // has no duplicate idp+code (including aliases)
+    {
+      const seen = new Set<string>();
+      for (const e of CATALOG) {
+        for (const c of [e.code, ...(e.aliases ?? [])]) {
+          const key = `${e.idp}|${c.toLowerCase()}`;
+          expect(seen.has(key), key).toBe(false);
+          seen.add(key);
+        }
+      }
+    }
+    // codes shared by more than one IdP are exactly the allow-list
+    {
+      const owners = new Map<string, Set<string>>();
+      for (const e of CATALOG) {
+        for (const c of [e.code, ...(e.aliases ?? [])]) {
+          const k = c.toLowerCase();
+          if (!owners.has(k)) owners.set(k, new Set());
+          owners.get(k)!.add(e.idp);
+        }
+      }
+      const shared = [...owners].filter(([, s]) => s.size > 1).map(([k]) => k).sort();
+      expect(shared).toEqual(["invalid_client", "invalid_grant"]);
+    }
+    // listKnownCodes has no duplicates
+    {
+      const codes = listKnownCodes();
+      expect(codes.length).toBe(new Set(codes).size);
     }
   });
 });

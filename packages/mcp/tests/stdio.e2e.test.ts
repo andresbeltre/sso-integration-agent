@@ -27,18 +27,21 @@ afterAll(async () => {
 });
 
 describe("stdio bin", () => {
-  it("lists all core tools over stdio", async () => {
-    const { tools } = await client.listTools();
-    expect(tools.map((t) => t.name)).toEqual([...TOOL_NAMES]);
-  }, 20_000);
-
-  it("calls lookup_error_code with AADSTS50105 over stdio", async () => {
-    const result = await client.callTool({
-      name: "lookup_error_code",
-      arguments: { code: "AADSTS50105" },
-    });
-    expect(result.isError).toBeFalsy();
-    const content = result.content as Array<{ type: string; text?: string }>;
-    expect(content[0]?.text).toContain("AADSTS50105");
+  it("lists and calls tools over stdio", async () => {
+    // lists all core tools over stdio
+    {
+      const { tools } = await client.listTools();
+      expect(tools.map((t) => t.name)).toEqual([...TOOL_NAMES]);
+    }
+    // calls lookup_error_code with AADSTS50105 over stdio
+    {
+      const result = await client.callTool({
+        name: "lookup_error_code",
+        arguments: { code: "AADSTS50105" },
+      });
+      expect(result.isError).toBeFalsy();
+      const content = result.content as Array<{ type: string; text?: string }>;
+      expect(content[0]?.text).toContain("AADSTS50105");
+    }
   }, 20_000);
 });

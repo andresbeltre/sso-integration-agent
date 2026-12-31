@@ -26,14 +26,17 @@ describe("readHarFile", () => {
     await expect(s.loadFile(join(dir, "big.har"))).rejects.toThrow(/limit is 10 MB/);
   });
 
-  it("refuses HARs over 100 MB and relative paths", async () => {
-    const s = mk();
-    await expect(s.readHarFile(join(dir, "huge.har"))).rejects.toThrow(/limit is 100 MB/);
-    await expect(s.readHarFile("relative.har")).rejects.toThrow(/only absolute paths/);
-  });
-
-  it("applies SSO_INTEGRATION_AGENT_ALLOWED_DIRS", async () => {
-    const s = createSession({ allowedRoots: null, env: { SSO_INTEGRATION_AGENT_ALLOWED_DIRS: "/nonexistent-dir" } });
-    await expect(s.readHarFile(join(dir, "big.har"))).rejects.toThrow(/outside SSO_INTEGRATION_AGENT_ALLOWED_DIRS/);
+  it("refuses HARs that are too big, relative or outside the allowed dirs", async () => {
+    // refuses HARs over 100 MB and relative paths
+    {
+      const s = mk();
+      await expect(s.readHarFile(join(dir, "huge.har"))).rejects.toThrow(/limit is 100 MB/);
+      await expect(s.readHarFile("relative.har")).rejects.toThrow(/only absolute paths/);
+    }
+    // applies SSO_INTEGRATION_AGENT_ALLOWED_DIRS
+    {
+      const s = createSession({ allowedRoots: null, env: { SSO_INTEGRATION_AGENT_ALLOWED_DIRS: "/nonexistent-dir" } });
+      await expect(s.readHarFile(join(dir, "big.har"))).rejects.toThrow(/outside SSO_INTEGRATION_AGENT_ALLOWED_DIRS/);
+    }
   });
 });

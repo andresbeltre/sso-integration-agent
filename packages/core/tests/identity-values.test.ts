@@ -22,14 +22,14 @@ function jwt(payload: Record<string, unknown>): string {
 }
 
 describe("value comparison", () => {
-  it("compareValues", () => {
+  it("compares values and identities", () => {
+    // compareValues
     expect(compareValues("a@b.com", "a@b.com")).toBe("exact");
     expect(compareValues("Jane@x.com", "jane@x.com")).toBe("case_only");
     expect(compareValues("jane@x.com", " jane@x.com ")).toBe("whitespace_only");
     expect(compareValues("Jane@x.com", " jane@x.com")).toBe("case_and_whitespace");
     expect(compareValues("a", "b")).toBe("different");
-  });
-  it("compareIdentity", () => {
+    // compareIdentity
     expect(compareIdentity("jane@x.com", "jane@y.com")).toBe("same_local_part_different_domain");
     expect(compareIdentity("jane@x.com", "john@x.com")).toBe("different_user_same_domain");
     expect(compareIdentity("jane@x.com", "jane@x.com")).toBe("exact");
@@ -37,63 +37,66 @@ describe("value comparison", () => {
 });
 
 describe("check_identity_values", () => {
-  it("reports NameID case difference without revealing it", async () => {
-    const session = mk();
-    const d = ok(
-      await executeTool(
-        "check_identity_values",
-        { path: FIXTURE, expectedUser: "jane.doe@contoso.com" },
-        { session },
-      ),
-    );
-    const entry = d["expectedUser"].find((e: any) => e.comparedTo === "NameID");
-    expect(entry.match).toBe("case_and_whitespace");
-    expect(d["nameId"].hasSurroundingWhitespace).toBe(true);
-    expect(d["nameId"].hasUppercase).toBe(true);
-    const json = JSON.stringify(d);
-    expect(json).not.toContain("Jane.Doe");
-    expect(json).not.toContain("jane.doe");
-  });
-
-  it("finds which attribute feeds NameID", async () => {
-    const d = ok(await executeTool("check_identity_values", { path: FIXTURE }, { session: mk() }));
-    expect(
-      d["nameId"].matchesAttributes.some((m: any) => /emailaddress$/.test(m.attribute)),
-    ).toBe(true);
-    expect(d["verdicts"].join(" ")).toContain("NameID is fed by attribute");
-  });
-
-  it("accepts masked tokens as expected values", async () => {
-    const session = mk();
-    const parsed = ok(await executeTool("parse_saml_response", { path: FIXTURE }, { session }));
-    const attrs = parsed["assertions"][0].attributes as Record<string, string[]>;
-    const groupAttr = Object.keys(attrs).find((k) => /groups$/.test(k))!;
-    const token = attrs[groupAttr]![0]!;
-    expect(token).toMatch(/^group_/);
-    const d = ok(
-      await executeTool(
-        "check_identity_values",
-        { path: FIXTURE, expectedGroups: [token, "Payroll"] },
-        { session },
-      ),
-    );
-    expect(d["groups"].expected[0].match).toBe("exact");
-    expect(d["groups"].expected[1].match).toBe("missing");
-    expect(d["groups"].presentCount).toBe(2);
-    const json = JSON.stringify(d);
-    expect(json).not.toContain("Finance-Admins");
-    expect(json).not.toContain("Payroll");
-  });
-
-  it("case-only group mismatch", async () => {
-    const d = ok(
-      await executeTool(
-        "check_identity_values",
-        { path: FIXTURE, expectedGroups: ["finance-admins"] },
-        { session: mk() },
-      ),
-    );
-    expect(d["groups"].expected[0].match).toBe("case_only");
+  it("check_identity_values explains SAML mismatches without revealing them", async () => {
+    // reports NameID case difference without revealing it
+    {
+      const session = mk();
+      const d = ok(
+        await executeTool(
+          "check_identity_values",
+          { path: FIXTURE, expectedUser: "jane.doe@contoso.com" },
+          { session },
+        ),
+      );
+      const entry = d["expectedUser"].find((e: any) => e.comparedTo === "NameID");
+      expect(entry.match).toBe("case_and_whitespace");
+      expect(d["nameId"].hasSurroundingWhitespace).toBe(true);
+      expect(d["nameId"].hasUppercase).toBe(true);
+      const json = JSON.stringify(d);
+      expect(json).not.toContain("Jane.Doe");
+      expect(json).not.toContain("jane.doe");
+    }
+    // finds which attribute feeds NameID
+    {
+      const d = ok(await executeTool("check_identity_values", { path: FIXTURE }, { session: mk() }));
+      expect(
+        d["nameId"].matchesAttributes.some((m: any) => /emailaddress$/.test(m.attribute)),
+      ).toBe(true);
+      expect(d["verdicts"].join(" ")).toContain("NameID is fed by attribute");
+    }
+    // accepts masked tokens as expected values
+    {
+      const session = mk();
+      const parsed = ok(await executeTool("parse_saml_response", { path: FIXTURE }, { session }));
+      const attrs = parsed["assertions"][0].attributes as Record<string, string[]>;
+      const groupAttr = Object.keys(attrs).find((k) => /groups$/.test(k))!;
+      const token = attrs[groupAttr]![0]!;
+      expect(token).toMatch(/^group_/);
+      const d = ok(
+        await executeTool(
+          "check_identity_values",
+          { path: FIXTURE, expectedGroups: [token, "Payroll"] },
+          { session },
+        ),
+      );
+      expect(d["groups"].expected[0].match).toBe("exact");
+      expect(d["groups"].expected[1].match).toBe("missing");
+      expect(d["groups"].presentCount).toBe(2);
+      const json = JSON.stringify(d);
+      expect(json).not.toContain("Finance-Admins");
+      expect(json).not.toContain("Payroll");
+    }
+    // case-only group mismatch
+    {
+      const d = ok(
+        await executeTool(
+          "check_identity_values",
+          { path: FIXTURE, expectedGroups: ["finance-admins"] },
+          { session: mk() },
+        ),
+      );
+      expect(d["groups"].expected[0].match).toBe("case_only");
+    }
   });
 
   it("OIDC: compares expectedUser to claims", async () => {

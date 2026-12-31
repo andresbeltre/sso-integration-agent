@@ -54,17 +54,18 @@ describe("runAgent", () => {
     expect(client.calls).toHaveLength(2);
   });
 
-  it("stops with an explanatory report on refusal", async () => {
-    const client = fakeClient([
-      { stop_reason: "refusal", content: [], stop_details: { type: "refusal", category: "cyber", explanation: "" } },
-    ] as unknown as Partial<Anthropic.Beta.BetaMessage>[]);
-    const state = await runAgent(await prep("x"), {}, client);
-    expect(state.iterations).toBe(1);
-    expect(state.report?.summary).toContain("declined");
-    expect(state.report?.summary).toContain("cyber");
-  });
-
-  it("does not run tools when the output was cut off", async () => {
+  it("stops with an honest report on refusal, cut-off or no report", async () => {
+    // stops with an explanatory report on refusal
+    {
+      const client = fakeClient([
+        { stop_reason: "refusal", content: [], stop_details: { type: "refusal", category: "cyber", explanation: "" } },
+      ] as unknown as Partial<Anthropic.Beta.BetaMessage>[]);
+      const state = await runAgent(await prep("x"), {}, client);
+      expect(state.iterations).toBe(1);
+      expect(state.report?.summary).toContain("declined");
+      expect(state.report?.summary).toContain("cyber");
+    }
+    // does not run tools when the output was cut off
     for (const stop_reason of ["max_tokens", "model_context_window_exceeded"] as const) {
       const client = fakeClient([
         { stop_reason, content: [{ type: "tool_use", id: "t1", name: "lookup_error_code", input: { code: "AADSTS50105" } }] },
@@ -73,84 +74,88 @@ describe("runAgent", () => {
       expect(state.toolCalls, stop_reason).toHaveLength(0);
       expect(client.calls, stop_reason).toHaveLength(1);
     }
-  });
-
-  it("pushes the assistant turn unchanged when there is no fallback block", async () => {
-    const content = [
-      { type: "thinking", thinking: "plan", signature: "s0" },
-      { type: "tool_use", id: "t0", name: "lookup_error_code", input: { code: "AADSTS50105" } },
-    ];
-    const client = fakeClient([
-      { stop_reason: "tool_use", content },
-      { stop_reason: "end_turn", content: [] },
-    ] as unknown as Partial<Anthropic.Beta.BetaMessage>[]);
-    await runAgent(await prep("AADSTS50105"), {}, client);
-    expect(client.calls[1]!.messages[1]).toEqual({ role: "assistant", content });
-  });
-
-  it("says the output was cut off when no report was produced after a cut-off stop", async () => {
+    // says the output was cut off when no report was produced after a cut-off stop
     for (const stop_reason of ["max_tokens", "model_context_window_exceeded"] as const) {
       const client = fakeClient([{ stop_reason, content: [] }] as Partial<Anthropic.Beta.BetaMessage>[]);
       const state = await runAgent(await prep("AADSTS50105"), {}, client);
       expect(state.report?.summary).toContain("cut off before a report was produced");
       expect(state.report?.summary).not.toContain("completed analysis");
     }
+    // keeps the generic summary when the agent ends normally without a report
+    {
+      const client = fakeClient([{ stop_reason: "end_turn", content: [{ type: "text", text: "done" }] }] as Partial<Anthropic.Beta.BetaMessage>[]);
+      const state = await runAgent(await prep("AADSTS50105"), {}, client);
+      expect(state.report?.summary).toContain("completed analysis");
+    }
   });
 
-  it("keeps the generic summary when the agent ends normally without a report", async () => {
-    const client = fakeClient([{ stop_reason: "end_turn", content: [{ type: "text", text: "done" }] }] as Partial<Anthropic.Beta.BetaMessage>[]);
-    const state = await runAgent(await prep("AADSTS50105"), {}, client);
-    expect(state.report?.summary).toContain("completed analysis");
+  it("resends the turn correctly with and without a fallback", async () => {
+    // pushes the assistant turn unchanged when there is no fallback block
+    {
+      const content = [
+        { type: "thinking", thinking: "plan", signature: "s0" },
+        { type: "tool_use", id: "t0", name: "lookup_error_code", input: { code: "AADSTS50105" } },
+      ];
+      const client = fakeClient([
+        { stop_reason: "tool_use", content },
+        { stop_reason: "end_turn", content: [] },
+      ] as unknown as Partial<Anthropic.Beta.BetaMessage>[]);
+      await runAgent(await prep("AADSTS50105"), {}, client);
+      expect(client.calls[1]!.messages[1]).toEqual({ role: "assistant", content });
+    }
+    // after a fallback, runs only post-fallback tools and resends the turn without pre-fallback thinking/tool_use
+    {
+      const fallback = { type: "fallback", from: { model: "claude-opus-5-5" }, to: { model: "claude-sonnet-5" }, trigger: { type: "refusal" } };
+      const content = [
+        { type: "thinking", thinking: "declined model thinking", signature: "s0" },
+        { type: "tool_use", id: "t0", name: "lookup_error_code", input: { code: "AADSTS00000" } },
+        fallback,
+        { type: "thinking", thinking: "fallback model thinking", signature: "s1" },
+        { type: "tool_use", id: "t1", name: "lookup_error_code", input: { code: "AADSTS50105" } },
+      ];
+      const client = fakeClient([
+        { stop_reason: "tool_use", content },
+        { stop_reason: "end_turn", content: [] },
+      ] as unknown as Partial<Anthropic.Beta.BetaMessage>[]);
+      const state = await runAgent(await prep("AADSTS50105"), {}, client);
+
+      expect(state.toolCalls.map((c) => c.input)).toEqual([{ code: "AADSTS50105" }]);
+      const sent = client.calls[1]!.messages;
+      expect(sent[1]).toEqual({ role: "assistant", content: [fallback, content[3], content[4]] });
+      const results = sent[2]!.content as { tool_use_id: string }[];
+      expect(results.map((r) => r.tool_use_id)).toEqual(["t1"]);
+    }
   });
 
-  it("after a fallback, runs only post-fallback tools and resends the turn without pre-fallback thinking/tool_use", async () => {
-    const fallback = { type: "fallback", from: { model: "claude-opus-5-5" }, to: { model: "claude-sonnet-5" }, trigger: { type: "refusal" } };
-    const content = [
-      { type: "thinking", thinking: "declined model thinking", signature: "s0" },
-      { type: "tool_use", id: "t0", name: "lookup_error_code", input: { code: "AADSTS00000" } },
-      fallback,
-      { type: "thinking", thinking: "fallback model thinking", signature: "s1" },
-      { type: "tool_use", id: "t1", name: "lookup_error_code", input: { code: "AADSTS50105" } },
-    ];
-    const client = fakeClient([
-      { stop_reason: "tool_use", content },
-      { stop_reason: "end_turn", content: [] },
-    ] as unknown as Partial<Anthropic.Beta.BetaMessage>[]);
-    const state = await runAgent(await prep("AADSTS50105"), {}, client);
-
-    expect(state.toolCalls.map((c) => c.input)).toEqual([{ code: "AADSTS50105" }]);
-    const sent = client.calls[1]!.messages;
-    expect(sent[1]).toEqual({ role: "assistant", content: [fallback, content[3], content[4]] });
-    const results = sent[2]!.content as { tool_use_id: string }[];
-    expect(results.map((r) => r.tool_use_id)).toEqual(["t1"]);
-  });
-
-  it("retries an iteration once when streaming fails to parse tool JSON", async () => {
-    const client = fakeClient([
-      new Anthropic.AnthropicError("Unable to parse tool parameter JSON from model. Please retry your request or adjust your prompt."),
-      { stop_reason: "tool_use", content: [{ type: "tool_use", id: "t2", name: "generate_diagnosis_report",
-          input: { summary: "User not assigned.", protocol: "saml", issues: [] } }] },
-    ] as (Partial<Anthropic.Beta.BetaMessage> | Error)[]);
-    const state = await runAgent(await prep("AADSTS50105"), {}, client);
-    expect(state.report?.summary).toBe("User not assigned.");
-    expect(state.iterations).toBe(1);
-    expect(client.calls).toHaveLength(2);
-  });
-
-  it("rethrows if the tool-JSON parse failure happens twice in a row", async () => {
-    const err = () => new Anthropic.AnthropicError("Unable to parse tool parameter JSON from model.");
-    const client = fakeClient([err(), err(), { stop_reason: "end_turn", content: [] }] as (Partial<Anthropic.Beta.BetaMessage> | Error)[]);
-    await expect(runAgent(await prep("x"), {}, client)).rejects.toThrow("Unable to parse tool parameter JSON");
-    expect(client.calls).toHaveLength(2);
-  });
-
-  it("does not retry API errors", async () => {
-    const client = fakeClient([
-      new Anthropic.APIError(500, undefined, "server exploded", undefined),
-      { stop_reason: "end_turn", content: [] },
-    ] as (Partial<Anthropic.Beta.BetaMessage> | Error)[]);
-    await expect(runAgent(await prep("x"), {}, client)).rejects.toThrow("server exploded");
-    expect(client.calls).toHaveLength(1);
+  it("retries a tool-JSON parse failure once and nothing else", async () => {
+    // retries an iteration once when streaming fails to parse tool JSON
+    {
+      const client = fakeClient([
+        new Anthropic.AnthropicError("Unable to parse tool parameter JSON from model. Please retry your request or adjust your prompt."),
+        { stop_reason: "tool_use", content: [{ type: "tool_use", id: "t2", name: "generate_diagnosis_report",
+            input: { summary: "User not assigned.", protocol: "saml", issues: [] } }] },
+      ] as (Partial<Anthropic.Beta.BetaMessage> | Error)[]);
+      const state = await runAgent(await prep("AADSTS50105"), {}, client);
+      expect(state.report?.summary).toBe("User not assigned.");
+      expect(state.iterations).toBe(1);
+      expect(client.calls).toHaveLength(2);
+    }
+    // rethrows if the tool-JSON parse failure happens twice in a row
+    {
+      const err = () => new Anthropic.AnthropicError("Unable to parse tool parameter JSON from model.");
+      const client = fakeClient([err(), err(), { stop_reason: "end_turn", content: [] }] as (Partial<Anthropic.Beta.BetaMessage> | Error)[]);
+      await expect(runAgent(await prep("x"), {}, client)).rejects.toThrow("Unable to parse tool parameter JSON");
+      expect(client.calls).toHaveLength(2);
+    }
+    // does not retry API errors
+    {
+      const client = fakeClient([
+        new Anthropic.APIError(500, undefined, "server exploded", undefined),
+        { stop_reason: "end_turn", content: [] },
+      ] as (Partial<Anthropic.Beta.BetaMessage> | Error)[]);
+      await expect(runAgent(await prep("x"), {}, client)).rejects.toThrow("server exploded");
+      expect(client.calls).toHaveLength(1);
+    }
   });
 });
 

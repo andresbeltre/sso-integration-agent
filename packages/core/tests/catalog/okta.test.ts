@@ -3,7 +3,6 @@ import { matchMessage } from "../../src/catalog/index.js";
 import { OKTA_ENTRIES } from "../../src/catalog/okta.js";
 
 describe("Okta catalog", () => {
-
   const samples: [string, string][] = [
     // triage sample
     ["400 Bad Request: The 'redirect_uri' parameter must be a Login redirect URI in the client app settings.", "okta:msg:redirect-uri-not-login-redirect-uri"],
@@ -29,16 +28,17 @@ describe("Okta catalog", () => {
     ["error=invalid_grant error_description=The authorization code is invalid or has expired.", "invalid_grant"],
     ["error=invalid_client error_description=Client authentication failed. Either the client or the client credentials are invalid", "invalid_client"],
   ];
-  it("ranks the right entry first for real message text", () => {
+  it("ranks the right entry first and samples every message-only entry", () => {
+    // ranks the right entry first for real message text
     for (const [text, code] of [...vendorSamples, ...samples]) {
       expect.soft(matchMessage(text, "okta")[0]?.code, text).toBe(code);
     }
-  });
-
-  it("has a sample for every message-only entry", () => {
-    const covered = new Set(samples.map((s) => s[1]));
-    for (const e of OKTA_ENTRIES.filter((x) => x.codeKind === "message-only")) {
-      expect(covered.has(e.code), e.code).toBe(true);
+    // has a sample for every message-only entry
+    {
+      const covered = new Set(samples.map((s) => s[1]));
+      for (const e of OKTA_ENTRIES.filter((x) => x.codeKind === "message-only")) {
+        expect(covered.has(e.code), e.code).toBe(true);
+      }
     }
   });
 });

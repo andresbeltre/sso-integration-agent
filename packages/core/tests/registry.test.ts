@@ -3,7 +3,8 @@ import { TOOL_DEFINITIONS, executeTool, AUDIT_METHOD } from "../src/index.js";
 import { TOOL_NAMES } from "../src/tools/registry.js";
 
 describe("tool registry", () => {
-  it("exposes the 10 original tools followed by module tools", () => {
+  it("tool definitions and audit method are complete and provider-neutral", () => {
+    // exposes the 10 original tools followed by module tools
     expect(TOOL_DEFINITIONS.map((t) => t.name)).toEqual([
       "decode_saml_assertion", "parse_saml_response", "validate_saml_conditions",
       "parse_idp_metadata", "parse_sp_metadata", "compare_metadata",
@@ -13,9 +14,13 @@ describe("tool registry", () => {
       "plan_integration", "verify_integration",
     ]);
     expect(TOOL_NAMES).toEqual(TOOL_DEFINITIONS.map((t) => t.name));
-  });
-  it("keeps definitions provider-neutral", () => {
+    // keeps definitions provider-neutral
     for (const t of TOOL_DEFINITIONS) expect(t).not.toHaveProperty("eager_input_streaming");
+    // exports the audit method text
+    expect(AUDIT_METHOD).toContain("## ANALYSIS METHODOLOGY");
+    expect(AUDIT_METHOD).toContain("triage_error");
+    expect(AUDIT_METHOD).toContain("collect_evidence_instructions");
+    expect(AUDIT_METHOD).toContain("extract_from_har");
   });
   it("validates input before running a handler", async () => {
     expect(await executeTool("lookup_error_code", {})).toEqual({
@@ -23,11 +28,5 @@ describe("tool registry", () => {
     });
     const ok = await executeTool("lookup_error_code", { code: "AADSTS50105" });
     expect(ok.success).toBe(true);
-  });
-  it("exports the audit method text", () => {
-    expect(AUDIT_METHOD).toContain("## ANALYSIS METHODOLOGY");
-    expect(AUDIT_METHOD).toContain("triage_error");
-    expect(AUDIT_METHOD).toContain("collect_evidence_instructions");
-    expect(AUDIT_METHOD).toContain("extract_from_har");
   });
 });
