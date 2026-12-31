@@ -29,7 +29,7 @@ Exact steps per app, each with a verification step:
 
 | App | Page | Status |
 |---|---|---|
-| Claude Code (also as a plugin) | [docs/install/claude-code.md](https://github.com/andresbeltre/sso-integration-agent/blob/main/docs/install/claude-code.md) | Tested: pending maintainer verification |
+| Claude Code (also as a plugin) | [docs/install/claude-code.md](https://github.com/andresbeltre/sso-integration-agent/blob/main/docs/install/claude-code.md) | Plugin quick check passed; file audit not confirmed yet |
 | Claude Desktop | [docs/install/claude-desktop.md](https://github.com/andresbeltre/sso-integration-agent/blob/main/docs/install/claude-desktop.md) | Tested: pending maintainer verification |
 | OpenAI Codex (CLI, IDE extension, app) | [docs/install/codex.md](https://github.com/andresbeltre/sso-integration-agent/blob/main/docs/install/codex.md) | Untested, written from the official docs |
 | Gemini CLI / Antigravity CLI | [docs/install/gemini-cli.md](https://github.com/andresbeltre/sso-integration-agent/blob/main/docs/install/gemini-cli.md) | Untested, written from the official docs |

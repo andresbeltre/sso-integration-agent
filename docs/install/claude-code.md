@@ -1,6 +1,6 @@
 # Install in Claude Code
 
-> **Tested: pending maintainer verification.** These steps follow Claude Code's official docs and the commands were checked against `claude` 2.1.325's `--help`; the end-to-end run in Claude Code has not been confirmed yet.
+> **Plugin: quick check passed (Dec 31, 2026).** The maintainer asked the installed plugin about AADSTS50105 and got the right answer. The file audit under [Verify](#verify) and Option B haven't been confirmed yet. These steps follow Claude Code's official docs, and the commands were checked against `claude` 2.1.325's `--help`.
 
 Requires Node.js 20 or later.
 

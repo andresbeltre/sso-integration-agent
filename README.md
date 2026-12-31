@@ -146,7 +146,7 @@ Every app runs `npx -y @sso-integration-agent/mcp`. Each page has the exact conf
 
 | App | One line | Page | Status |
 |---|---|---|---|
-| Claude Code | `claude mcp add --transport stdio --scope user sso-integration-agent -- npx -y @sso-integration-agent/mcp` | [claude-code.md](docs/install/claude-code.md) | Tested: pending maintainer verification |
+| Claude Code | `claude mcp add --transport stdio --scope user sso-integration-agent -- npx -y @sso-integration-agent/mcp` | [claude-code.md](docs/install/claude-code.md) | Plugin quick check passed; file audit not confirmed yet |
 | Claude Desktop | add `"sso-integration-agent": { "command": "npx", "args": ["-y", "@sso-integration-agent/mcp"] }` under `mcpServers` in `claude_desktop_config.json` | [claude-desktop.md](docs/install/claude-desktop.md) | Tested: pending maintainer verification |
 | OpenAI Codex (CLI, IDE extension, app) | `codex mcp add sso-integration-agent -- npx -y @sso-integration-agent/mcp` | [codex.md](docs/install/codex.md) | Untested, written from the official docs |
 | Gemini CLI / Antigravity CLI | add the same `mcpServers` entry to `~/.gemini/config/mcp_config.json` (Antigravity) or `~/.gemini/settings.json` (Gemini CLI) | [gemini-cli.md](docs/install/gemini-cli.md) | Untested, written from the official docs |
