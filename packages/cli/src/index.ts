@@ -11,7 +11,7 @@ import { runPlan, runVerify } from "./setup-commands.js";
 const program = new Command();
 
 program
-  .name("sso-auditor")
+  .name("sso-integration-agent")
   .description("Set up SSO integrations and diagnose them when they break (SAML, OIDC)")
   .version("0.1.0");
 

@@ -53,13 +53,13 @@ console.log(parsed); // { success: true, data: { ...masked... } }
 
 | Option | Default | Meaning |
 |---|---|---|
-| `mask` | from `SSO_AUDITOR_MASK`, else `true` | People-masking on or off. An explicit value wins over the env var. |
+| `mask` | from `SSO_INTEGRATION_AGENT_MASK`, else `true` | People-masking on or off. An explicit value wins over the env var. |
 | `allowedRoots` | `null` | MCP roots: `null` = no roots restriction; `[]` = refuse every read; otherwise absolute paths or `file://` URIs. Change later with `setAllowedRoots`. |
-| `env` | `process.env` | Where `SSO_AUDITOR_MASK` and `SSO_AUDITOR_ALLOWED_DIRS` are read from. |
+| `env` | `process.env` | Where `SSO_INTEGRATION_AGENT_MASK` and `SSO_INTEGRATION_AGENT_ALLOWED_DIRS` are read from. |
 
 Methods: `loadFile(path)`, `readHarFile(path)` (path rules, 100 MB, not stored), `addArtifact(content, meta?)`, `getArtifact(id)`, `setAllowedRoots(roots)`, `getAllowedRoots()`, `getAllowedDirs()`, `unmask(text)`, `unmaskDeep(value)` (replace mask tokens with the real values, for output shown only to the local user), and the `maskingEnabled` getter.
 
-Environment variables read by core: `SSO_AUDITOR_MASK` (`off`, `false`, `0`, `no`, any case, turns masking off) and `SSO_AUDITOR_ALLOWED_DIRS` (absolute directories separated by the platform's path delimiter). See [docs/privacy.md](https://github.com/andresbeltre/sso-integration-agent/blob/main/docs/privacy.md).
+Environment variables read by core: `SSO_INTEGRATION_AGENT_MASK` (`off`, `false`, `0`, `no`, any case, turns masking off) and `SSO_INTEGRATION_AGENT_ALLOWED_DIRS` (absolute directories separated by the platform's path delimiter). See [docs/privacy.md](https://github.com/andresbeltre/sso-integration-agent/blob/main/docs/privacy.md).
 
 ## Tools
 
