@@ -30,6 +30,6 @@
   },
   "scripts": {
     "prepack": "node ../../scripts/require-pnpm.mjs",
-    "prepublishOnly": "tsc -b"
+    "prepublishOnly": "node ../../scripts/require-pnpm.mjs && tsc -b"
   }
 }

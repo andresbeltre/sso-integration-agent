@@ -16,7 +16,7 @@
   "scripts": {
     "prepack": "node ../../scripts/require-pnpm.mjs",
     "dev": "tsc -b ../.. && tsx src/index.ts",
-    "prepublishOnly": "tsc -b && node ../../scripts/bundle.mjs cli"
+    "prepublishOnly": "node ../../scripts/require-pnpm.mjs && tsc -b && node ../../scripts/bundle.mjs cli"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.8.0",
