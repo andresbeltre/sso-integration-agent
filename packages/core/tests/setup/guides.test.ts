@@ -38,7 +38,7 @@ describe("setup guide invariants", () => {
     for (const g of SETUP_GUIDES) {
       const urls = [g, ...g.steps, ...g.rules].flatMap((x) => (x.sourceUrl ? [x.sourceUrl] : []));
       expect.soft(g.sourceUrl, g.id).toBeTruthy();
-      for (const u of [...urls, ...(g.extraSourceUrls ?? [])]) expect.soft(hostOk(u), `${g.id}: ${u}`).toBe(true);
+      for (const u of [...urls, ...(g.extraSourceUrls ?? []), ...(g.claimSources ? [g.claimSources.sourceUrl] : [])]) expect.soft(hostOk(u), `${g.id}: ${u}`).toBe(true);
       expect.soft(g.verification, g.id).toMatch(/^(vendor-docs|live-tenant)$/);
     }
     // explains every unconfirmed menu path

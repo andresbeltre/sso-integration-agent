@@ -21,7 +21,7 @@ export const PLAN_INTEGRATION_TOOL: ToolModule = {
   definition: {
     name: "plan_integration",
     description:
-      "Plan a new SSO integration between an identity provider (IdP) and an app: returns a numbered runbook for the IdP admin (create the app, the exact fields to fill with this app's values, assignment, test), the values the IdP hands back to the app, preflight findings on the app's values (vendor rules such as Okta's no-underscore ACS URL, HTTPS, trailing-slash or entity ID mismatches against SP metadata), and how to verify the result. Each step carries its vendor source page and whether its menu path is confirmed there. Call with no arguments to list the covered IdP and protocol pairs. Pass SP metadata (sp_metadata_path or sp_metadata_artifact_id) to fill entity ID, ACS URL and NameID format from it.",
+      "Plan a new SSO integration between an identity provider (IdP) and an app: returns a numbered runbook for the IdP admin (create the app, the exact fields to fill with this app's values, assignment, test), suggested sources for common claims where the guide has them (Entra ID SAML), the values the IdP hands back to the app, preflight findings on the app's values (vendor rules such as Okta's no-underscore ACS URL, HTTPS, trailing-slash or entity ID mismatches against SP metadata), and how to verify the result. Each step carries its vendor source page and whether its menu path is confirmed there. Call with no arguments to list the covered IdP and protocol pairs. Pass SP metadata (sp_metadata_path or sp_metadata_artifact_id) to fill entity ID, ACS URL and NameID format from it.",
     input_schema: {
       type: "object",
       properties: {

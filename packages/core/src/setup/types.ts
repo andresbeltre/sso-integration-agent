@@ -57,6 +57,15 @@ export interface HandoffValue {
   onlyFor?: OidcAppType[];
 }
 
+/** Where an IdP usually takes an attribute's value from. */
+export interface ClaimSource {
+  /** Names apps use for the attribute; compared without case, spaces, "-", "_" or ".". */
+  names: string[];
+  /** The source as the IdP's console shows it. */
+  source: string;
+  note?: string;
+}
+
 /** A rule a vendor page states about an input value; preflight enforces it. */
 export interface VendorRule {
   field: AppField;
@@ -82,5 +91,16 @@ export interface SetupGuide {
   steps: SetupStep[];
   handoff: HandoffValue[];
   rules: VendorRule[];
+  /** Suggested sources for common attributes, and for an emailAddress NameID. */
+  claimSources?: {
+    /** Vendor page that documents these source attributes. */
+    sourceUrl: string;
+    /** What the console calls the NameID claim. */
+    nameIdClaim: string;
+    /** Applies to every claim (for example, how to get short claim names). */
+    note?: string;
+    email: ClaimSource;
+    others: ClaimSource[];
+  };
   limits?: string[];
 }

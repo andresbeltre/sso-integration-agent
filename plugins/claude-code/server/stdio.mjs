@@ -17108,6 +17108,9 @@ var SAML_SSO = `${LEARN}identity/enterprise-apps/add-application-portal-setup-ss
 var ADD_APP = `${LEARN}identity/enterprise-apps/add-application-portal`;
 var ASSIGN = `${LEARN}identity/enterprise-apps/add-application-portal-assign-users`;
 var CLAIMS = `${LEARN}identity-platform/saml-claims-customization`;
+var CLAIM_SOURCES = `${LEARN}identity-platform/reference-claims-customization`;
+var NON_GALLERY = `${LEARN}external-id/customers/how-to-register-saml-app`;
+var MAIL_EMPTY = `${LEARN}identity/saas-apps/atlassian-cloud-tutorial`;
 var CERTS2 = `${LEARN}identity/enterprise-apps/tutorial-manage-certificates-for-federated-single-sign-on`;
 var REGISTER = `${LEARN}identity-platform/quickstart-register-app`;
 var REDIRECT = `${LEARN}identity-platform/how-to-add-redirect-uri`;
@@ -17122,7 +17125,7 @@ var ENTRA_SAML = {
   title: "Microsoft Entra ID: SAML single sign-on for an enterprise application",
   adminRole: "Cloud Application Administrator (or Application Administrator, or owner of the service principal)",
   sourceUrl: SAML_SSO,
-  extraSourceUrls: [ADD_APP, ASSIGN, CLAIMS, CERTS2],
+  extraSourceUrls: [ADD_APP, NON_GALLERY, ASSIGN, CLAIMS, CLAIM_SOURCES, MAIL_EMPTY, CERTS2],
   verification: "vendor-docs",
   fieldNames: {
     spEntityId: "Identifier (Entity ID)",
@@ -17136,10 +17139,10 @@ var ENTRA_SAML = {
     {
       phase: "create",
       side: "idp",
-      action: "Select New application. If the app is in the Microsoft Entra gallery, pick it and follow its configuration guide; otherwise add it as your own (non-gallery) application. Name it {{appName}} and select Create.",
+      action: "Select New application. If the app is in the Microsoft Entra gallery, pick it and follow its configuration guide; otherwise select Create your own application, then Integrate any other application you don't find in the gallery (Non-gallery). Name it {{appName}} and select Create.",
       menuPath: "Entra ID > Enterprise apps > All applications > New application",
       pathConfirmed: true,
-      note: "The source page shows the gallery flow; the button for a non-gallery app is not named on it.",
+      note: "The source page shows the gallery flow. The non-gallery option's name comes from Microsoft's page for external tenants (how-to-register-saml-app); the workforce portal may word it slightly differently.",
       sourceUrl: ADD_APP,
       uses: ["appName"]
     },
@@ -17212,6 +17215,20 @@ var ENTRA_SAML = {
     { idpLabel: "Certificate (Raw / Base64) or Federation Metadata XML", spMeaning: "IdP signing certificate (or full IdP metadata)", where: "Single sign-on > SAML Certificates" }
   ],
   rules: [],
+  claimSources: {
+    sourceUrl: CLAIM_SOURCES,
+    nameIdClaim: "Unique User Identifier (Name ID)",
+    note: "Enter each claim name exactly as the app expects it and leave Namespace empty, unless the app expects URI-style names.",
+    email: {
+      names: ["email", "mail", "emailAddress", "userEmail"],
+      source: "user.mail",
+      note: `user.mail can be empty, for example for users without a Microsoft 365 license. Check that it is filled in for every user; if it isn't, use user.userprincipalname, but only where it equals the email the app stores. See ${MAIL_EMPTY}`
+    },
+    others: [
+      { names: ["firstName", "givenName", "fname"], source: "user.givenname" },
+      { names: ["lastName", "surname", "familyName", "sn", "lname"], source: "user.surname" }
+    ]
+  },
   limits: [
     "SAML SSO can only be configured on single-tenant or gallery applications; multi-tenant apps show it greyed out.",
     "Gallery apps may pre-fill or lock some fields: follow the app's own configuration guide where it differs."
@@ -17722,6 +17739,27 @@ function specFromSpMetadata(md) {
     spec.attributes = attrs;
   return spec;
 }
+var claimKey = (s) => s.toLowerCase().replace(/[\s._-]/g, "");
+function planClaims(guide, app) {
+  const known = guide.claimSources;
+  if (!known)
+    return void 0;
+  const item = (claim2, s) => ({
+    claim: claim2,
+    suggestedSource: s?.source ?? null,
+    ...s?.note ? { note: s.note } : {}
+  });
+  const items = [];
+  if (app.nameIdFormat === NAME_ID_FORMATS["emailaddress"])
+    items.push(item(known.nameIdClaim, known.email));
+  for (const attr of app.attributes ?? []) {
+    const match = [known.email, ...known.others].find((s) => s.names.some((n) => claimKey(n) === claimKey(attr)));
+    items.push(item(attr, match));
+  }
+  if (items.length === 0)
+    return void 0;
+  return { items, sourceUrl: known.sourceUrl, ...known.note ? { note: known.note } : {} };
+}
 function buildPlan(guide, input, spMetadata) {
   const fromMd = spMetadata ? specFromSpMetadata(spMetadata) : {};
   const app = {};
@@ -17758,6 +17796,7 @@ function buildPlan(guide, input, spMetadata) {
     ...h,
     where: fill(h.where, guide, app)
   }));
+  const claims = planClaims(guide, app);
   return {
     guide: {
       id: guide.id,
@@ -17775,6 +17814,7 @@ function buildPlan(guide, input, spMetadata) {
     preflight: findings,
     ready: missing.length === 0 && !findings.some((f) => f.severity === "error"),
     steps,
+    ...claims ? { claims } : {},
     handoff: handoff2,
     verify: verifySteps(guide)
   };
@@ -18006,7 +18046,7 @@ function strList(v) {
 var PLAN_INTEGRATION_TOOL = {
   definition: {
     name: "plan_integration",
-    description: "Plan a new SSO integration between an identity provider (IdP) and an app: returns a numbered runbook for the IdP admin (create the app, the exact fields to fill with this app's values, assignment, test), the values the IdP hands back to the app, preflight findings on the app's values (vendor rules such as Okta's no-underscore ACS URL, HTTPS, trailing-slash or entity ID mismatches against SP metadata), and how to verify the result. Each step carries its vendor source page and whether its menu path is confirmed there. Call with no arguments to list the covered IdP and protocol pairs. Pass SP metadata (sp_metadata_path or sp_metadata_artifact_id) to fill entity ID, ACS URL and NameID format from it.",
+    description: "Plan a new SSO integration between an identity provider (IdP) and an app: returns a numbered runbook for the IdP admin (create the app, the exact fields to fill with this app's values, assignment, test), suggested sources for common claims where the guide has them (Entra ID SAML), the values the IdP hands back to the app, preflight findings on the app's values (vendor rules such as Okta's no-underscore ACS URL, HTTPS, trailing-slash or entity ID mismatches against SP metadata), and how to verify the result. Each step carries its vendor source page and whether its menu path is confirmed there. Call with no arguments to list the covered IdP and protocol pairs. Pass SP metadata (sp_metadata_path or sp_metadata_artifact_id) to fill entity ID, ACS URL and NameID format from it.",
     input_schema: {
       type: "object",
       properties: {
@@ -18746,6 +18786,8 @@ Use these when someone is connecting an app to an identity provider, not only wh
    If missing is not empty, ask for those values.
 3. Give the user the steps in order, with each step's menu path and the vendor's field names. Repeat the plan's
    values exactly. If a step has pathConfirmed false, say the path is not confirmed by the vendor page and give its note.
+   If the plan has claims, give each claim's suggestedSource and note with the claims step, as suggestions the admin
+   checks against real users. Where suggestedSource is null, ask which user attribute holds the value; don't guess.
 4. Give the handoff list: which IdP values the app's admin enters where. Values marked secret go straight into the
    app's secret store: tell the user never to paste them into chat, tickets or email.
 

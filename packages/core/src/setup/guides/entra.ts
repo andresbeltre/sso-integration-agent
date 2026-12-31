@@ -5,6 +5,9 @@ const SAML_SSO = `${LEARN}identity/enterprise-apps/add-application-portal-setup-
 const ADD_APP = `${LEARN}identity/enterprise-apps/add-application-portal`;
 const ASSIGN = `${LEARN}identity/enterprise-apps/add-application-portal-assign-users`;
 const CLAIMS = `${LEARN}identity-platform/saml-claims-customization`;
+const CLAIM_SOURCES = `${LEARN}identity-platform/reference-claims-customization`;
+const NON_GALLERY = `${LEARN}external-id/customers/how-to-register-saml-app`;
+const MAIL_EMPTY = `${LEARN}identity/saas-apps/atlassian-cloud-tutorial`;
 const CERTS = `${LEARN}identity/enterprise-apps/tutorial-manage-certificates-for-federated-single-sign-on`;
 const REGISTER = `${LEARN}identity-platform/quickstart-register-app`;
 const REDIRECT = `${LEARN}identity-platform/how-to-add-redirect-uri`;
@@ -21,7 +24,7 @@ export const ENTRA_SAML: SetupGuide = {
   title: "Microsoft Entra ID: SAML single sign-on for an enterprise application",
   adminRole: "Cloud Application Administrator (or Application Administrator, or owner of the service principal)",
   sourceUrl: SAML_SSO,
-  extraSourceUrls: [ADD_APP, ASSIGN, CLAIMS, CERTS],
+  extraSourceUrls: [ADD_APP, NON_GALLERY, ASSIGN, CLAIMS, CLAIM_SOURCES, MAIL_EMPTY, CERTS],
   verification: "vendor-docs",
   fieldNames: {
     spEntityId: "Identifier (Entity ID)",
@@ -36,10 +39,10 @@ export const ENTRA_SAML: SetupGuide = {
       phase: "create",
       side: "idp",
       action:
-        "Select New application. If the app is in the Microsoft Entra gallery, pick it and follow its configuration guide; otherwise add it as your own (non-gallery) application. Name it {{appName}} and select Create.",
+        "Select New application. If the app is in the Microsoft Entra gallery, pick it and follow its configuration guide; otherwise select Create your own application, then Integrate any other application you don't find in the gallery (Non-gallery). Name it {{appName}} and select Create.",
       menuPath: "Entra ID > Enterprise apps > All applications > New application",
       pathConfirmed: true,
-      note: "The source page shows the gallery flow; the button for a non-gallery app is not named on it.",
+      note: "The source page shows the gallery flow. The non-gallery option's name comes from Microsoft's page for external tenants (how-to-register-saml-app); the workforce portal may word it slightly differently.",
       sourceUrl: ADD_APP,
       uses: ["appName"],
     },
@@ -118,6 +121,20 @@ export const ENTRA_SAML: SetupGuide = {
     { idpLabel: "Certificate (Raw / Base64) or Federation Metadata XML", spMeaning: "IdP signing certificate (or full IdP metadata)", where: "Single sign-on > SAML Certificates" },
   ],
   rules: [],
+  claimSources: {
+    sourceUrl: CLAIM_SOURCES,
+    nameIdClaim: "Unique User Identifier (Name ID)",
+    note: "Enter each claim name exactly as the app expects it and leave Namespace empty, unless the app expects URI-style names.",
+    email: {
+      names: ["email", "mail", "emailAddress", "userEmail"],
+      source: "user.mail",
+      note: `user.mail can be empty, for example for users without a Microsoft 365 license. Check that it is filled in for every user; if it isn't, use user.userprincipalname, but only where it equals the email the app stores. See ${MAIL_EMPTY}`,
+    },
+    others: [
+      { names: ["firstName", "givenName", "fname"], source: "user.givenname" },
+      { names: ["lastName", "surname", "familyName", "sn", "lname"], source: "user.surname" },
+    ],
+  },
   limits: [
     "SAML SSO can only be configured on single-tenant or gallery applications; multi-tenant apps show it greyed out.",
     "Gallery apps may pre-fill or lock some fields: follow the app's own configuration guide where it differs.",

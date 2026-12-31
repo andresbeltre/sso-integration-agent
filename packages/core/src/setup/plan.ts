@@ -1,13 +1,26 @@
 import type { ParsedSpMetadata } from "../parsers/metadata.js";
-import type { AppField, AppSpec, HandoffValue, SetupGuide, SetupStep } from "./types.js";
+import type { AppField, AppSpec, ClaimSource, HandoffValue, SetupGuide, SetupStep } from "./types.js";
 import { preflight, type PreflightFinding } from "./preflight.js";
-import { normalizeNameIdFormat } from "./nameid.js";
+import { NAME_ID_FORMATS, normalizeNameIdFormat } from "./nameid.js";
 
 export interface PlanStep extends Omit<SetupStep, "uses" | "onlyFor"> {
   number: number;
 }
 
 export interface PlanHandoff extends Omit<HandoffValue, "onlyFor"> {}
+
+export interface PlanClaim {
+  claim: string;
+  /** Suggested source attribute; null when the guide has no suggestion and the admin must choose. */
+  suggestedSource: string | null;
+  note?: string;
+}
+
+export interface PlanClaims {
+  items: PlanClaim[];
+  sourceUrl: string;
+  note?: string;
+}
 
 export interface IntegrationPlan {
   guide: Pick<SetupGuide, "id" | "idp" | "protocol" | "title" | "adminRole" | "sourceUrl" | "verification"> & {
@@ -21,6 +34,8 @@ export interface IntegrationPlan {
   preflight: PreflightFinding[];
   ready: boolean;
   steps: PlanStep[];
+  /** Suggested claim sources; only when the guide has them and the app needs claims. */
+  claims?: PlanClaims;
   handoff: PlanHandoff[];
   verify: string[];
 }
@@ -82,6 +97,26 @@ export function specFromSpMetadata(md: ParsedSpMetadata): AppSpec {
   return spec;
 }
 
+const claimKey = (s: string) => s.toLowerCase().replace(/[\s._-]/g, "");
+
+function planClaims(guide: SetupGuide, app: AppSpec): PlanClaims | undefined {
+  const known = guide.claimSources;
+  if (!known) return undefined;
+  const item = (claim: string, s?: ClaimSource): PlanClaim => ({
+    claim,
+    suggestedSource: s?.source ?? null,
+    ...(s?.note ? { note: s.note } : {}),
+  });
+  const items: PlanClaim[] = [];
+  if (app.nameIdFormat === NAME_ID_FORMATS["emailaddress"]) items.push(item(known.nameIdClaim, known.email));
+  for (const attr of app.attributes ?? []) {
+    const match = [known.email, ...known.others].find((s) => s.names.some((n) => claimKey(n) === claimKey(attr)));
+    items.push(item(attr, match));
+  }
+  if (items.length === 0) return undefined;
+  return { items, sourceUrl: known.sourceUrl, ...(known.note ? { note: known.note } : {}) };
+}
+
 export function buildPlan(guide: SetupGuide, input: AppSpec, spMetadata?: ParsedSpMetadata): IntegrationPlan {
   const fromMd = spMetadata ? specFromSpMetadata(spMetadata) : {};
   const app: AppSpec = {};
@@ -125,6 +160,8 @@ export function buildPlan(guide: SetupGuide, input: AppSpec, spMetadata?: Parsed
     where: fill(h.where, guide, app),
   }));
 
+  const claims = planClaims(guide, app);
+
   return {
     guide: {
       id: guide.id,
@@ -142,6 +179,7 @@ export function buildPlan(guide: SetupGuide, input: AppSpec, spMetadata?: Parsed
     preflight: findings,
     ready: missing.length === 0 && !findings.some((f) => f.severity === "error"),
     steps,
+    ...(claims ? { claims } : {}),
     handoff,
     verify: verifySteps(guide),
   };
