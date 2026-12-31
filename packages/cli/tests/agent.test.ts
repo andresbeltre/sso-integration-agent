@@ -187,6 +187,7 @@ describe("ANTHROPIC_EFFORT", () => {
     }
     // does not warn for a valid value or when unset
     {
+      vi.restoreAllMocks();
       const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
       vi.stubEnv("ANTHROPIC_EFFORT", "high");
       vi.resetModules();

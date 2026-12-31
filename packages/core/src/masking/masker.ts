@@ -3,7 +3,7 @@ import { maskEmail, maskPatterns } from "./patterns.js";
 
 export const REMOVED = "[removed]";
 
-export const ALWAYS_REMOVED_KEYS: ReadonlySet<string> = new Set([
+const ALWAYS_REMOVED_KEYS: ReadonlySet<string> = new Set([
   "cookie",
   "cookies",
   "set-cookie",
@@ -29,16 +29,16 @@ function normalizeKey(k: string): string {
 }
 
 /** Normalised (lower-case, no `-` or `_`) form of ALWAYS_REMOVED_KEYS, used for matching. */
-export const ALWAYS_REMOVED_NORMALIZED: ReadonlySet<string> = new Set(
+const ALWAYS_REMOVED_NORMALIZED: ReadonlySet<string> = new Set(
   [...ALWAYS_REMOVED_KEYS].map(normalizeKey),
 );
 
-export function isAlwaysRemovedKey(key: string): boolean {
+function isAlwaysRemovedKey(key: string): boolean {
   return ALWAYS_REMOVED_NORMALIZED.has(normalizeKey(key));
 }
 
 export type MaskKind = "user" | "person" | "group" | "role" | "ip" | "phone" | "value";
-export type AttributeClass =
+type AttributeClass =
   | "email"
   | "person"
   | "user"

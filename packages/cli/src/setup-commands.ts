@@ -3,12 +3,12 @@ import chalk from "chalk";
 import { createSession, executeTool } from "@sso-integration-agent/core";
 import type { IntegrationPlan, VerificationResult } from "@sso-integration-agent/core";
 
-export interface SetupIO {
+interface SetupIO {
   out: (s: string) => void;
   err: (s: string) => void;
 }
 
-export interface PlanOptions {
+interface PlanOptions {
   idp?: string;
   protocol?: string;
   name?: string;
@@ -23,7 +23,7 @@ export interface PlanOptions {
   json?: boolean;
 }
 
-export interface VerifyOptions {
+interface VerifyOptions {
   protocol?: string;
   idp?: string;
   entityId?: string;
@@ -51,7 +51,7 @@ function compact(o: Record<string, unknown>): Record<string, unknown> {
 // Plain-text renderers. Local files may hold real values, so the CLI runs
 // without masking: the output stays in this terminal, nothing goes to a model.
 
-export function formatPlan(p: IntegrationPlan): string {
+function formatPlan(p: IntegrationPlan): string {
   const lines: string[] = [];
   lines.push(chalk.bold(p.guide.title));
   if (p.guide.adminRole) lines.push(chalk.dim(`Admin role: ${p.guide.adminRole}`));
@@ -104,7 +104,7 @@ export function formatPlan(p: IntegrationPlan): string {
   return lines.join("\n");
 }
 
-export function formatVerification(r: VerificationResult): string {
+function formatVerification(r: VerificationResult): string {
   const icon = { pass: chalk.green("PASS"), fail: chalk.red("FAIL"), warn: chalk.yellow("WARN"), skip: chalk.dim("SKIP") };
   const lines = [chalk.bold(`${r.protocol.toUpperCase()} integration, ${r.stage}`), ""];
   for (const c of r.checks) {

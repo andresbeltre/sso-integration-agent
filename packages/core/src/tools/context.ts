@@ -4,7 +4,7 @@ import { ArtifactLoadError, MAX_ARTIFACT_BYTES } from "../artifacts/files.js";
 import type { ToolDefinition, ToolResult } from "./types.js";
 import { looksLikeHar } from "../har/detect.js";
 
-export const HAR_REFUSAL =
+const HAR_REFUSAL =
   "This is a HAR capture (browser network log). Call extract_from_har with its artifact_id or absolute path; it returns only the sign-in parts.";
 
 export interface ToolContext {

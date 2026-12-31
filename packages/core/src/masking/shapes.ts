@@ -171,7 +171,7 @@ export function maskSamlXmlText(xml: string, m: Masker): string {
     (_all, open: string, attrs: string, content: string, close: string) =>
       `${open}${maskInner(content, m, (c) => m.identifier(c, xmlAttr(attrs, "Format")))}${close}`,
   );
-  out = out.replace(ATTRIBUTE_RE, (all, open: string, attrs: string, body: string, close: string) => {
+  out = out.replace(ATTRIBUTE_RE, (_all, open: string, attrs: string, body: string, close: string) => {
     const name = xmlAttr(attrs, "Name") ?? xmlAttr(attrs, "FriendlyName") ?? "";
     const maskedBody = body.replace(
       ATTRIBUTE_VALUE_RE,
