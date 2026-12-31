@@ -1,4 +1,4 @@
-// Print the setup runbook for this LIVE_TARGET: `sso-auditor plan` with the
+// Print the setup runbook for this LIVE_TARGET: `sso-integration-agent plan` with the
 // test app's own entity ID, ACS URL and redirect URI filled in. Follow it in
 // the admin console, step by step.
 import { execFileSync } from "node:child_process";

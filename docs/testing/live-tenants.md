@@ -61,7 +61,7 @@ A blocked asset host shows up as an `[agent-proxy]` line after the run, and usua
 
 ## The run, per target
 
-Here `sso-auditor` means the CLI built from this checkout: `node packages/cli/dist/index.js`.
+Here `sso-integration-agent` means the CLI built from this checkout: `node packages/cli/dist/index.js`.
 
 1. **Plan.** Run `LIVE_TARGET=<target> npm run plan` (add `LIVE_NAME_ID_FORMAT=email` for SAML). It prints the runbook, with the test app's entity ID `urn:sso-integration-agent:live-test`, its ACS URL `https://localhost:8443/saml/acs` and its redirect URI `https://localhost:8443/oidc/callback` filled in.
 2. **Console.** Follow every IdP step in order. For each step, record `matched`, `differs: <what the console showed>` or `missing: <what wasn't there>`. Pay attention to steps that print a `Note:`, because their path isn't confirmed by the vendor page. Take a screenshot of anything that differs.
@@ -69,8 +69,8 @@ Here `sso-auditor` means the CLI built from this checkout: `node packages/cli/di
    - SAML: the IdP metadata XML, as a file outside the repo.
    - OIDC: the client ID and issuer. If there is a client secret, the owner puts it in `LIVE_CLIENT_SECRET`.
 4. **Verify before the first sign-in.**
-   - SAML: `sso-auditor verify --protocol saml --idp <idp> --idp-metadata <file> --entity-id urn:sso-integration-agent:live-test --acs-url https://localhost:8443/saml/acs --name-id-format email`.
-   - OIDC: run `npm run server` once so it saves `openid-configuration.json`, then run `sso-auditor verify --protocol oidc --idp <idp> --discovery <that file> --client-id <id> --issuer <issuer>`.
+   - SAML: `sso-integration-agent verify --protocol saml --idp <idp> --idp-metadata <file> --entity-id urn:sso-integration-agent:live-test --acs-url https://localhost:8443/saml/acs --name-id-format email`.
+   - OIDC: run `npm run server` once so it saves `openid-configuration.json`, then run `sso-integration-agent verify --protocol oidc --idp <idp> --discovery <that file> --client-id <id> --issuer <issuer>`.
    - The expected verdict is `ready-to-test`.
 5. **Sign in.** Run `LIVE_TARGET=<target> LIVE_IDP_METADATA=<file> npm run signin` (SAML), or the same with `LIVE_ISSUER` and `LIVE_CLIENT_ID` (OIDC). It must exit 0: the app accepted the sign-in and verify said `working`.
 6. **Negative test.** Break one value in the console, run the sign-in again, then put the value back:
@@ -81,7 +81,7 @@ Here `sso-auditor` means the CLI built from this checkout: `node packages/cli/di
    - SAML: the IdP issues the assertion, the app rejects it, and verify fails the audience check with a fix that names the console field. (Entra may instead refuse at the IdP with an AADSTS error. Triage the code shown and check that it names the cause.)
    - OIDC: the IdP shows a redirect URI error before any token. Triage the error and check the diagnosis.
 
-   To triage, use the `triage_error` tool from the MCP server (an agent session with the plugin installed has it). Or run `sso-auditor audit --text "<code and message>"`, which needs an Anthropic API key.
+   To triage, use the `triage_error` tool from the MCP server (an agent session with the plugin installed has it). Or run `sso-integration-agent audit --text "<code and message>"`, which needs an Anthropic API key.
 7. **Clean up.** Delete the app integration from the tenant.
 
 ## Results

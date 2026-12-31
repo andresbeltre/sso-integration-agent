@@ -1,5 +1,5 @@
 {
-  "name": "sso-auditor",
+  "name": "sso-integration-agent",
   "description": "Set up SSO integrations (SAML, OIDC) step by step, verify them, and diagnose broken logins.",
   "owner": {
     "name": "Andrés Beltré",
@@ -7,7 +7,7 @@
   },
   "plugins": [
     {
-      "name": "sso-auditor",
+      "name": "sso-integration-agent",
       "source": "./plugins/claude-code",
       "description": "SSO Integration Agent: setup runbooks and integration checks for Entra ID, Okta and Google Workspace, plus diagnosis of broken SSO logins from screenshots, error codes, SAML responses, JWTs and metadata.",
       "category": "security",

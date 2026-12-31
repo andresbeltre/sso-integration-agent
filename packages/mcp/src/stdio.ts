@@ -8,6 +8,6 @@ async function main(): Promise<void> {
 }
 
 main().catch((err: unknown) => {
-  console.error(`sso-auditor-mcp: fatal error: ${err instanceof Error ? err.message : String(err)}`);
+  console.error(`sso-integration-agent-mcp: fatal error: ${err instanceof Error ? err.message : String(err)}`);
   process.exit(1);
 });

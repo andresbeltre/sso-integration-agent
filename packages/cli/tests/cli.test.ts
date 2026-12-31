@@ -131,15 +131,15 @@ describe("runAudit privacy", () => {
     expect(r.out).toContain("Jane.Doe@Contoso.com");
   });
 
-  it("ignores SSO_AUDITOR_MASK: masking stays on without --no-mask", async () => {
-    const prev = process.env["SSO_AUDITOR_MASK"];
-    process.env["SSO_AUDITOR_MASK"] = "off";
+  it("ignores SSO_INTEGRATION_AGENT_MASK: masking stays on without --no-mask", async () => {
+    const prev = process.env["SSO_INTEGRATION_AGENT_MASK"];
+    process.env["SSO_INTEGRATION_AGENT_MASK"] = "off";
     try {
       const r = await run(files, auditScript());
       assertNoSecrets(r.sent);
     } finally {
-      if (prev === undefined) delete process.env["SSO_AUDITOR_MASK"];
-      else process.env["SSO_AUDITOR_MASK"] = prev;
+      if (prev === undefined) delete process.env["SSO_INTEGRATION_AGENT_MASK"];
+      else process.env["SSO_INTEGRATION_AGENT_MASK"] = prev;
     }
   });
 
