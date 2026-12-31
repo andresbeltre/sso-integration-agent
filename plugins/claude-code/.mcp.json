@@ -1,6 +1,6 @@
 {
   "mcpServers": {
-    "sso-integration-agent": {
+    "sso-auditor": {
       "command": "npx",
       "args": ["-y", "@sso-integration-agent/mcp"]
     }

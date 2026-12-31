@@ -1,5 +1,5 @@
 {
-  "name": "sso-integration-agent",
+  "name": "sso-auditor",
   "description": "Diagnose broken SSO logins (SAML, OIDC) from screenshots, error codes, SAML responses, JWTs and metadata.",
   "owner": {
     "name": "Andrés Beltré",
@@ -7,9 +7,9 @@
   },
   "plugins": [
     {
-      "name": "sso-integration-agent",
+      "name": "sso-auditor",
       "source": "./plugins/claude-code",
-      "description": "SSO Integration Agent skill and MCP server: triage SSO login errors and audit SAML responses, JWTs and IdP/SP metadata.",
+      "description": "SSO Auditor skill and MCP server: triage SSO login errors and audit SAML responses, JWTs and IdP/SP metadata.",
       "category": "security",
       "tags": ["sso", "saml", "oidc"]
     }
