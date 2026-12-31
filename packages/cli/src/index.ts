@@ -10,7 +10,7 @@ import { printProgress, clearProgress } from "./output/formatter.js";
 const program = new Command();
 
 program
-  .name("sso-auditor")
+  .name("sso-integration-agent")
   .description("AI agent for diagnosing SSO/SAML/OIDC misconfigurations")
   .version("0.1.0");
 
@@ -51,7 +51,7 @@ program
       },
       onPrepared: (input) => {
         if (options.json) return; // keep stdout pure JSON
-        console.log(chalk.cyan("\n  SSO Auditor Agent"));
+        console.log(chalk.cyan("\n  SSO Integration Agent"));
         for (const a of input.artifacts) console.log(chalk.dim(`  Detected: ${a.type.replace(/_/g, " ")}`));
         if (input.har.length > 0) console.log(chalk.dim("  HAR capture: sign-in parts extracted locally"));
         if (input.image) console.log(chalk.dim("  Screenshot attached"));

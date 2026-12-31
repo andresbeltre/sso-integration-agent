@@ -49,7 +49,7 @@ function nearMiss(a: string, b: string): boolean {
 /**
  * Check the app's values before anyone types them into a console: vendor rules
  * stated in the guide's sources, plus protocol checks that catch the mismatches
- * SSO Auditor's catalog sees most after go-live.
+ * SSO Integration Agent's catalog sees most after go-live.
  */
 export function preflight(
   guide: SetupGuide,

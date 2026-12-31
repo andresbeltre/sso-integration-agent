@@ -1,10 +1,10 @@
 # @sso-integration-agent/core
 
-The library behind SSO Auditor: SAML, metadata and JWT parsers, the checks, the per-IdP error catalog, masking, HAR extraction, and a provider-neutral tool registry that any agent loop or MCP server can expose. [`@sso-integration-agent/mcp`](https://github.com/andresbeltre/sso-integration-agent/blob/main/packages/mcp/README.md) and [`@sso-integration-agent/cli`](https://github.com/andresbeltre/sso-integration-agent/blob/main/packages/cli/README.md) are thin front ends over it.
+The library behind SSO Integration Agent: SAML, metadata and JWT parsers, the checks, the per-IdP error catalog, masking, HAR extraction, and a provider-neutral tool registry that any agent loop or MCP server can expose. [`@sso-integration-agent/mcp`](https://github.com/andresbeltre/sso-integration-agent/blob/main/packages/mcp/README.md) and [`@sso-integration-agent/cli`](https://github.com/andresbeltre/sso-integration-agent/blob/main/packages/cli/README.md) are thin front ends over it.
 
 Core has no network access and makes no AI calls. Its only dependency is `fast-xml-parser`.
 
-Use this package to build your own front end (another agent framework, a web service, a test harness). To use SSO Auditor directly, pick the MCP server or the CLI.
+Use this package to build your own front end (another agent framework, a web service, a test harness). To use SSO Integration Agent directly, pick the MCP server or the CLI.
 
 ## Install
 
@@ -53,13 +53,13 @@ console.log(parsed); // { success: true, data: { ...masked... } }
 
 | Option | Default | Meaning |
 |---|---|---|
-| `mask` | from `SSO_AUDITOR_MASK`, else `true` | People-masking on or off. An explicit value wins over the env var. |
+| `mask` | from `SSO_INTEGRATION_AGENT_MASK`, else `true` | People-masking on or off. An explicit value wins over the env var. |
 | `allowedRoots` | `null` | MCP roots: `null` = no roots restriction; `[]` = refuse every read; otherwise absolute paths or `file://` URIs. Change later with `setAllowedRoots`. |
-| `env` | `process.env` | Where `SSO_AUDITOR_MASK` and `SSO_AUDITOR_ALLOWED_DIRS` are read from. |
+| `env` | `process.env` | Where `SSO_INTEGRATION_AGENT_MASK` and `SSO_INTEGRATION_AGENT_ALLOWED_DIRS` are read from. |
 
 Methods: `loadFile(path)`, `readHarFile(path)` (path rules, 100 MB, not stored), `addArtifact(content, meta?)`, `getArtifact(id)`, `setAllowedRoots(roots)`, `getAllowedRoots()`, `getAllowedDirs()`, `unmask(text)`, `unmaskDeep(value)` (replace mask tokens with the real values, for output shown only to the local user), and the `maskingEnabled` getter.
 
-Environment variables read by core: `SSO_AUDITOR_MASK` (`off`, `false`, `0`, `no`, any case, turns masking off) and `SSO_AUDITOR_ALLOWED_DIRS` (absolute directories separated by the platform's path delimiter). See [docs/privacy.md](https://github.com/andresbeltre/sso-integration-agent/blob/main/docs/privacy.md).
+Environment variables read by core: `SSO_INTEGRATION_AGENT_MASK` (`off`, `false`, `0`, `no`, any case, turns masking off) and `SSO_INTEGRATION_AGENT_ALLOWED_DIRS` (absolute directories separated by the platform's path delimiter). See [docs/privacy.md](https://github.com/andresbeltre/sso-integration-agent/blob/main/docs/privacy.md).
 
 ## Tools
 

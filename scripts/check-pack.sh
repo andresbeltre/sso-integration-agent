@@ -29,15 +29,15 @@ cd "$PROJ_DIR"
 npm init -y >/dev/null
 npm install --no-audit --no-fund --prefer-offline "$CORE_TGZ" "$CLI_TGZ" "$MCP_TGZ"
 
-HELP_OUT="$(npx --no-install sso-auditor --help)"
-echo "$HELP_OUT" | grep -q "sso-auditor"
+HELP_OUT="$(npx --no-install sso-integration-agent --help)"
+echo "$HELP_OUT" | grep -q "sso-integration-agent"
 
 node --input-type=module -e 'import { TOOL_DEFINITIONS, executeTool } from "@sso-integration-agent/core"; const names = TOOL_DEFINITIONS.map((t) => t.name); if (TOOL_DEFINITIONS.length < 10 || !names.includes("triage_error") || !names.includes("collect_evidence_instructions")) process.exit(1); const r = await executeTool("lookup_error_code", { code: "AADSTS50105" }); if (!r.success) process.exit(1); const t = await executeTool("triage_error", { error_code: "AADSTS50105" }); if (!t.success || t.data.match !== "exact") process.exit(1);'
 
 test -f node_modules/@sso-integration-agent/core/dist/index.d.ts
 
-test -x node_modules/.bin/sso-auditor-mcp
+test -x node_modules/.bin/sso-integration-agent-mcp
 TOOL_COUNT="$(node --input-type=module -e 'import { TOOL_DEFINITIONS } from "@sso-integration-agent/core"; console.log(TOOL_DEFINITIONS.length)')"
-node "$ROOT/scripts/mcp-roundtrip.mjs" node_modules/.bin/sso-auditor-mcp "$TOOL_COUNT"
+node "$ROOT/scripts/mcp-roundtrip.mjs" node_modules/.bin/sso-integration-agent-mcp "$TOOL_COUNT"
 
 echo "PACK CHECK PASSED"

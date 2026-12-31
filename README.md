@@ -1,6 +1,6 @@
-# SSO Auditor
+# SSO Integration Agent
 
-SSO Auditor diagnoses broken single sign-on logins (SAML, OIDC, IdP error codes). It tells the person fixing the login what is wrong, which side has to fix it (the identity provider, the application, or the user's access), and which setting to change in which admin console.
+SSO Integration Agent diagnoses broken single sign-on logins (SAML, OIDC, IdP error codes). It tells the person fixing the login what is wrong, which side has to fix it (the identity provider, the application, or the user's access), and which setting to change in which admin console.
 
 It runs locally in two ways: as an **MCP server** inside the AI app you already use (Claude Code, Claude Desktop, OpenAI Codex, Gemini/Antigravity CLI, Cursor, VS Code + GitHub Copilot), or as a **CLI** that calls Claude with your Anthropic API key. The local process reads your files, and masking hides people's names, emails, user IDs and groups before anything reaches a model.
 
@@ -47,7 +47,7 @@ The app turns this into an answer. The user isn't assigned to the application in
 
 **From files.** Ask the app to audit a SAML response against the SP's metadata, by absolute path:
 
-> Audit /Users/you/cases/saml-response.xml against /Users/you/cases/sp-metadata.xml with sso-auditor.
+> Audit /Users/you/cases/saml-response.xml against /Users/you/cases/sp-metadata.xml with sso-integration-agent.
 
 The server loads both files locally (`load_artifact`), parses them, and runs `compare_metadata`. With the repo's [`fixtures/okta/saml-response-audience-mismatch.xml`](fixtures/okta/saml-response-audience-mismatch.xml) it reports:
 
@@ -61,8 +61,8 @@ The model sees the NameID as `s***@example.org` and the name attributes as `pers
 
 | You are | Use | What it is |
 |---|---|---|
-| Using an AI app (Claude Code, Claude Desktop, Codex, Gemini/Antigravity CLI, Cursor, VS Code + Copilot) | [`@sso-integration-agent/mcp`](packages/mcp/README.md) | Local MCP server (`sso-auditor-mcp`). Your app's model does the reasoning on your subscription. No API key. |
-| Scripting, running in CI, or you have an Anthropic API key and no AI app | [`@sso-integration-agent/cli`](packages/cli/README.md) | `sso-auditor audit` command. Calls Claude (`claude-opus-5-5` by default) with your key. |
+| Using an AI app (Claude Code, Claude Desktop, Codex, Gemini/Antigravity CLI, Cursor, VS Code + Copilot) | [`@sso-integration-agent/mcp`](packages/mcp/README.md) | Local MCP server (`sso-integration-agent-mcp`). Your app's model does the reasoning on your subscription. No API key. |
+| Scripting, running in CI, or you have an Anthropic API key and no AI app | [`@sso-integration-agent/cli`](packages/cli/README.md) | `sso-integration-agent audit` command. Calls Claude (`claude-opus-5-5` by default) with your key. |
 | Building your own tool or agent | [`@sso-integration-agent/core`](packages/core/README.md) | The library: parsers, checks, error catalog, masking, HAR extraction, tool registry. No network, no AI calls. |
 
 `mcp` and `cli` both depend on `core`; they don't depend on each other.
@@ -73,11 +73,11 @@ Every app runs `npx -y @sso-integration-agent/mcp`. Each page has the exact conf
 
 | App | One line | Page | Status |
 |---|---|---|---|
-| Claude Code | `claude mcp add --transport stdio --scope user sso-auditor -- npx -y @sso-integration-agent/mcp` | [claude-code.md](docs/install/claude-code.md) | Tested: pending maintainer verification |
-| Claude Desktop | add `"sso-auditor": { "command": "npx", "args": ["-y", "@sso-integration-agent/mcp"] }` under `mcpServers` in `claude_desktop_config.json` | [claude-desktop.md](docs/install/claude-desktop.md) | Tested: pending maintainer verification |
-| OpenAI Codex (CLI, IDE extension, app) | `codex mcp add sso-auditor -- npx -y @sso-integration-agent/mcp` | [codex.md](docs/install/codex.md) | Untested, written from the official docs |
+| Claude Code | `claude mcp add --transport stdio --scope user sso-integration-agent -- npx -y @sso-integration-agent/mcp` | [claude-code.md](docs/install/claude-code.md) | Tested: pending maintainer verification |
+| Claude Desktop | add `"sso-integration-agent": { "command": "npx", "args": ["-y", "@sso-integration-agent/mcp"] }` under `mcpServers` in `claude_desktop_config.json` | [claude-desktop.md](docs/install/claude-desktop.md) | Tested: pending maintainer verification |
+| OpenAI Codex (CLI, IDE extension, app) | `codex mcp add sso-integration-agent -- npx -y @sso-integration-agent/mcp` | [codex.md](docs/install/codex.md) | Untested, written from the official docs |
 | Gemini CLI / Antigravity CLI | add the same `mcpServers` entry to `~/.gemini/config/mcp_config.json` (Antigravity) or `~/.gemini/settings.json` (Gemini CLI) | [gemini-cli.md](docs/install/gemini-cli.md) | Untested, written from the official docs |
-| Cursor | add `"sso-auditor": { "type": "stdio", "command": "npx", "args": ["-y", "@sso-integration-agent/mcp"] }` under `mcpServers` in `~/.cursor/mcp.json` | [cursor.md](docs/install/cursor.md) | Untested, written from the official docs |
+| Cursor | add `"sso-integration-agent": { "type": "stdio", "command": "npx", "args": ["-y", "@sso-integration-agent/mcp"] }` under `mcpServers` in `~/.cursor/mcp.json` | [cursor.md](docs/install/cursor.md) | Untested, written from the official docs |
 | VS Code + GitHub Copilot | add the same `mcpServers` entry (with `"type": "stdio"`) to `~/.copilot/mcp-config.json` | [vscode-copilot.md](docs/install/vscode-copilot.md) | Untested, written from the official docs |
 
 "Tested: pending maintainer verification" means the maintainer will mark the page tested after running it end to end. The "Untested" pages follow each app's official docs (linked at the top of each page), and nobody has confirmed them in the app yet. Reports and fixes are welcome.
@@ -88,23 +88,23 @@ The plugin installs the MCP server plus an `sso-audit` skill with the audit work
 
 ```
 /plugin marketplace add andresbeltre/sso-integration-agent
-/plugin install sso-auditor@sso-auditor
+/plugin install sso-integration-agent@sso-integration-agent
 ```
 
 The plugin starts the server with `npx -y @sso-integration-agent/mcp`, so it needs the published package. Details and the one-step `--marketplace` form: [docs/install/claude-code.md](docs/install/claude-code.md).
 
 ### ChatGPT
 
-Not supported directly. ChatGPT connects only to remote MCP servers over HTTPS, and SSO Auditor ships only a local stdio server. OpenAI's Secure MCP Tunnel (`tunnel-client`) can forward ChatGPT to a local stdio server; that route isn't documented or tested here. See OpenAI's [Connecting custom MCP servers in ChatGPT](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt) and [Secure MCP tunnels](https://developers.openai.com/api/docs/guides/secure-mcp-tunnels.md).
+Not supported directly. ChatGPT connects only to remote MCP servers over HTTPS, and SSO Integration Agent ships only a local stdio server. OpenAI's Secure MCP Tunnel (`tunnel-client`) can forward ChatGPT to a local stdio server; that route isn't documented or tested here. See OpenAI's [Connecting custom MCP servers in ChatGPT](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt) and [Secure MCP tunnels](https://developers.openai.com/api/docs/guides/secure-mcp-tunnels.md).
 
 ## Install the CLI
 
 ```bash
 npm install -g @sso-integration-agent/cli        # after publish
 export ANTHROPIC_API_KEY=sk-ant-...
-sso-auditor audit --text AADSTS50105
-sso-auditor audit -i saml-response.xml --idp-metadata idp.xml --sp-metadata sp.xml
-sso-auditor audit --image error.png    # screenshot, sent to Anthropic unmasked
+sso-integration-agent audit --text AADSTS50105
+sso-integration-agent audit -i saml-response.xml --idp-metadata idp.xml --sp-metadata sp.xml
+sso-integration-agent audit --image error.png    # screenshot, sent to Anthropic unmasked
 ```
 
 Every flag and environment variable is in [packages/cli/README.md](packages/cli/README.md).
@@ -116,7 +116,7 @@ Every flag and environment variable is in [packages/cli/README.md](packages/cli/
 - Cookies, `Authorization` headers, passwords, client secrets, tokens, signature values and SAML session indexes are always removed, even with masking off.
 - Pasted content and screenshots aren't protected: your AI app has already sent them to its provider.
 - The MCP server makes no network calls. The CLI talks only to the Anthropic API. No telemetry.
-- The MCP server reads only inside the folders your app shares (MCP roots), when the app supports them. Both the server and the CLI also honour `SSO_AUDITOR_ALLOWED_DIRS` if you set it (except for the CLI's `--image` file). The server refuses files over 10 MB, and HAR files over 100 MB.
+- The MCP server reads only inside the folders your app shares (MCP roots), when the app supports them. Both the server and the CLI also honour `SSO_INTEGRATION_AGENT_ALLOWED_DIRS` if you set it (except for the CLI's `--image` file). The server refuses files over 10 MB, and HAR files over 100 MB.
 
 Exactly what is masked, kept and removed in each mode: [docs/privacy.md](docs/privacy.md).
 
@@ -157,11 +157,11 @@ sso-integration-agent/
 │   │   │   ├── har/              HAR detection and extraction
 │   │   │   └── tools/            tool definitions, handlers, registry
 │   │   └── tests/
-│   ├── mcp/                      @sso-integration-agent/mcp (bin: sso-auditor-mcp)
+│   ├── mcp/                      @sso-integration-agent/mcp (bin: sso-integration-agent-mcp)
 │   │   ├── README.md
 │   │   ├── src/                  server.ts (tools, prompts, roots), stdio.ts (bin), index.ts, tools.ts, prompts.ts, roots.ts, version.ts
 │   │   └── tests/
-│   └── cli/                      @sso-integration-agent/cli (bin: sso-auditor)
+│   └── cli/                      @sso-integration-agent/cli (bin: sso-integration-agent)
 │       ├── README.md
 │       ├── src/                  index.ts (commander), cli.ts, agent/ (Claude loop, inputs), output/
 │       └── tests/
