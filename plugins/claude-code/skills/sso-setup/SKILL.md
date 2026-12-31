@@ -1,6 +1,6 @@
 ---
 name: sso-setup
-description: Set up a new SSO integration between an app and Entra ID, Okta or Google Workspace (SAML or OIDC), then verify it before and after the first sign-in, using the sso-auditor MCP tools.
+description: Set up a new SSO integration between an app and Entra ID, Okta or Google Workspace (SAML or OIDC), then verify it before and after the first sign-in, using the sso-integration-agent MCP tools.
 when_to_use: Use when the user is connecting an app to an identity provider or onboarding an app to SSO: "set up SAML for", "add this app to Okta/Entra/Google", "configure OIDC", "what do I put in the Reply URL / ACS URL / Audience URI", "here is the SP metadata", or asks whether a new integration is configured correctly before go-live. For a login that already fails, use the sso-audit skill.
 ---
 

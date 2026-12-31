@@ -1,6 +1,6 @@
 # Privacy
 
-This page says exactly what SSO Auditor does with the data you give it, for each way of using it. The behavior described here is implemented in `@sso-integration-agent/core` ([`masking/`](../packages/core/src/masking), [`artifacts/`](../packages/core/src/artifacts), [`session.ts`](../packages/core/src/session.ts)) and is shared by the MCP server and the CLI. Neither SSO Auditor package sends telemetry.
+This page says exactly what SSO Integration Agent does with the data you give it, for each way of using it. The behavior described here is implemented in `@sso-integration-agent/core` ([`masking/`](../packages/core/src/masking), [`artifacts/`](../packages/core/src/artifacts), [`session.ts`](../packages/core/src/session.ts)) and is shared by the MCP server and the CLI. Neither SSO Integration Agent package sends telemetry.
 
 ## Short version
 
@@ -13,13 +13,13 @@ This page says exactly what SSO Auditor does with the data you give it, for each
 
 ## Who receives what
 
-SSO Auditor's own code makes no network calls: `@sso-integration-agent/core` and `@sso-integration-agent/mcp` have no network code, and the CLI talks only to the Anthropic API.
+SSO Integration Agent's own code makes no network calls: `@sso-integration-agent/core` and `@sso-integration-agent/mcp` have no network code, and the CLI talks only to the Anthropic API.
 
 | Mode | Process that reads your files | Data that leaves your machine | Recipient |
 |---|---|---|---|
-| MCP server, files given by path or `artifact_id` | `sso-auditor-mcp`, started by your AI app | Tool results (masked), plus whatever you type into the chat. The file path you give appears in the conversation and in `load_artifact` / `extract_from_har` results. | Your AI app, which sends the conversation to its model provider (for example Anthropic for Claude apps, OpenAI for Codex, Google for Gemini CLI; Cursor and GitHub Copilot route to the model you choose) |
+| MCP server, files given by path or `artifact_id` | `sso-integration-agent-mcp`, started by your AI app | Tool results (masked), plus whatever you type into the chat. The file path you give appears in the conversation and in `load_artifact` / `extract_from_har` results. | Your AI app, which sends the conversation to its model provider (for example Anthropic for Claude apps, OpenAI for Codex, Google for Gemini CLI; Cursor and GitHub Copilot route to the model you choose) |
 | MCP server, content pasted into the chat | Your AI app has the content before the tool runs | The pasted content itself, plus tool results (masked) | Same as above |
-| CLI (`sso-auditor audit`) | The CLI process | Artifact ids, detected types and masked summaries in the first message; masked tool results; the audit method (system prompt) and tool definitions; the `--issuer` / `--audience` values as given; the `--image` screenshot if given | Anthropic, through the Messages API (`api.anthropic.com` unless you set `ANTHROPIC_BASE_URL`, which the Anthropic SDK reads). Requests use server-side fallbacks, so Anthropic may run a request on another Claude model. |
+| CLI (`sso-integration-agent audit`) | The CLI process | Artifact ids, detected types and masked summaries in the first message; masked tool results; the audit method (system prompt) and tool definitions; the `--issuer` / `--audience` values as given; the `--image` screenshot if given | Anthropic, through the Messages API (`api.anthropic.com` unless you set `ANTHROPIC_BASE_URL`, which the Anthropic SDK reads). Requests use server-side fallbacks, so Anthropic may run a request on another Claude model. |
 | CLI with `--no-mask` | The CLI process | As above, with people-masking off (always-removed values are still removed) | Anthropic |
 
 The CLI does not put local file paths or file names in its messages: artifacts are labelled by role ("main artifact", "IdP metadata", "SP metadata", "HAR capture"), and the `path` field is removed from the local `load_artifact` / `extract_from_har` results before they go into the first message. The model can still call `load_artifact` or `extract_from_har` itself with a path it chooses; the CLI then reads that file locally under the same path rules (below) and the model sees only the masked result.
@@ -82,11 +82,11 @@ Every tool that takes a file, except `load_artifact` and `extract_from_har`, als
 
 ### MCP server: masking off
 
-Start the server with the environment variable `SSO_AUDITOR_MASK` set to `off`, `false`, `0` or `no` (any case). People-masking is then off for every tool result: real names, emails, user IDs, groups, IPs and phone numbers go to your AI provider. Always-removed values are still removed. Use this only with synthetic data or when your organisation allows sending this data to the provider.
+Start the server with the environment variable `SSO_INTEGRATION_AGENT_MASK` set to `off`, `false`, `0` or `no` (any case). People-masking is then off for every tool result: real names, emails, user IDs, groups, IPs and phone numbers go to your AI provider. Always-removed values are still removed. Use this only with synthetic data or when your organisation allows sending this data to the provider.
 
 ### CLI
 
-`sso-auditor audit` loads every file you give it (`-i`, `--idp-metadata`, `--sp-metadata`, `--har`) and any `--text` value into a local session before the first request, and sends Claude only the ids, detected types and masked summaries. The final report is printed in your terminal with real values: the CLI unmasks it locally from the session. The JSON from `--json` is unmasked the same way. `SSO_AUDITOR_MASK` is ignored by the CLI; its opt-out is `--no-mask`, which prints a warning to stderr.
+`sso-integration-agent audit` loads every file you give it (`-i`, `--idp-metadata`, `--sp-metadata`, `--har`) and any `--text` value into a local session before the first request, and sends Claude only the ids, detected types and masked summaries. The final report is printed in your terminal with real values: the CLI unmasks it locally from the session. The JSON from `--json` is unmasked the same way. `SSO_INTEGRATION_AGENT_MASK` is ignored by the CLI; its opt-out is `--no-mask`, which prints a warning to stderr.
 
 ### CLI with `--no-mask`
 
@@ -94,7 +94,7 @@ People-masking is off for the first message and every tool result. Always-remove
 
 ### Screenshots
 
-- **AI apps:** the image goes to your provider as part of the conversation; SSO Auditor never sees it. The AI reads it and calls `triage_error` with the facts it read. The audit method sent to the app tells the AI to suggest cropping.
+- **AI apps:** the image goes to your provider as part of the conversation; SSO Integration Agent never sees it. The AI reads it and calls `triage_error` with the facts it read. The audit method sent to the app tells the AI to suggest cropping.
 - **CLI `--image`:** the file is sent to Anthropic as-is, with a warning on stderr. Only PNG, JPEG, GIF and WebP are accepted (detected from the file's bytes, not its extension), up to 3.75 MB (5 MB once base64-encoded, the API's per-image limit).
 
 There is no masking inside images. Crop to the error box so names, emails and tenant details stay out.
@@ -111,14 +111,14 @@ This holds with masking off too.
 
 ## Path rules
 
-These apply to every file read by the tools, in both the MCP server and the CLI (the CLI turns relative paths into absolute ones first, from your current directory). The one exception is the CLI's `--image` screenshot, which the CLI reads directly: it must be a PNG, JPEG, GIF or WebP file, but `SSO_AUDITOR_ALLOWED_DIRS` and the other rules below don't apply to it.
+These apply to every file read by the tools, in both the MCP server and the CLI (the CLI turns relative paths into absolute ones first, from your current directory). The one exception is the CLI's `--image` screenshot, which the CLI reads directly: it must be a PNG, JPEG, GIF or WebP file, but `SSO_INTEGRATION_AGENT_ALLOWED_DIRS` and the other rules below don't apply to it.
 
 - **Absolute paths only.** Desktop apps often start servers with the working directory `/`, so a relative path would be ambiguous. Relative and `~` paths are refused.
 - **MCP roots.** If your AI app supports MCP roots (it tells the server which folders you've shared), reads are limited to those folders. Until the app sends its roots list, every read is refused. If the app declares roots support but shares no folders, every read is refused. If the app does not support roots, there is no roots restriction. The server follows `roots/list_changed` notifications. Apps send roots as `file://` URIs; other URIs are ignored, so an app that shares only non-file roots gets every read refused.
-- **`SSO_AUDITOR_ALLOWED_DIRS`** restricts reads further, in both the MCP server and the CLI (not the CLI's `--image`). Set it to one or more absolute directories separated by `:` (macOS/Linux) or `;` (Windows). Reads outside them are refused. If any entry is not absolute, every read is refused. An empty value means unset.
+- **`SSO_INTEGRATION_AGENT_ALLOWED_DIRS`** restricts reads further, in both the MCP server and the CLI (not the CLI's `--image`). Set it to one or more absolute directories separated by `:` (macOS/Linux) or `;` (Windows). Reads outside them are refused. If any entry is not absolute, every read is refused. An empty value means unset.
 - **Symlinks are resolved** before the checks, so a link inside an allowed folder that points outside it is refused.
 - **Files outside the allowed folders reveal nothing**, not even whether they exist.
-- **Errors never echo file content**: only the path and a reason (for example `file not found`, `outside SSO_AUDITOR_ALLOWED_DIRS`).
+- **Errors never echo file content**: only the path and a reason (for example `file not found`, `outside SSO_INTEGRATION_AGENT_ALLOWED_DIRS`).
 - **Text only.** Files containing a NUL byte are refused as binary.
 
 ## Limits

@@ -14,7 +14,7 @@ Config files:
 ```json
 {
   "mcpServers": {
-    "sso-auditor": {
+    "sso-integration-agent": {
       "command": "npx",
       "args": ["-y", "@sso-integration-agent/mcp"]
     }
@@ -22,24 +22,24 @@ Config files:
 }
 ```
 
-Optional: `"env": { "SSO_AUDITOR_ALLOWED_DIRS": "/Users/you/sso-cases" }`, and `"timeoutSeconds"` if the first `npx` start is slow. If you used Gemini CLI before, `agy plugin import gemini` migrates its settings.
+Optional: `"env": { "SSO_INTEGRATION_AGENT_ALLOWED_DIRS": "/Users/you/sso-cases" }`, and `"timeoutSeconds"` if the first `npx` start is slow. If you used Gemini CLI before, `agy plugin import gemini` migrates its settings.
 
-Check it: type `/mcp` in the prompt panel to open the MCP manager. Tools default to **Ask** mode, so you approve each call (or add an allow rule such as `mcp(sso-auditor/*)`).
+Check it: type `/mcp` in the prompt panel to open the MCP manager. Tools default to **Ask** mode, so you approve each call (or add an allow rule such as `mcp(sso-integration-agent/*)`).
 
 ## Gemini CLI (legacy)
 
 Config files: `~/.gemini/settings.json` (user) or `.gemini/settings.json` (project).
 
 ```bash
-gemini mcp add --scope user sso-auditor npx -- -y @sso-integration-agent/mcp
+gemini mcp add --scope user sso-integration-agent npx -- -y @sso-integration-agent/mcp
 ```
 
-The `--` keeps `-y` from being read as a `gemini` option (the docs require `--` before the server's own flags). `--scope` defaults to `project`. Add `-e SSO_AUDITOR_ALLOWED_DIRS=/Users/you/sso-cases` for an environment variable. The equivalent `settings.json` entry:
+The `--` keeps `-y` from being read as a `gemini` option (the docs require `--` before the server's own flags). `--scope` defaults to `project`. Add `-e SSO_INTEGRATION_AGENT_ALLOWED_DIRS=/Users/you/sso-cases` for an environment variable. The equivalent `settings.json` entry:
 
 ```json
 {
   "mcpServers": {
-    "sso-auditor": {
+    "sso-integration-agent": {
       "command": "npx",
       "args": ["-y", "@sso-integration-agent/mcp"]
     }
@@ -66,7 +66,7 @@ Then use `node` and the absolute path in either config:
 ```json
 {
   "mcpServers": {
-    "sso-auditor": {
+    "sso-integration-agent": {
       "command": "node",
       "args": ["/Users/you/sso-integration-agent/packages/mcp/dist/stdio.js"]
     }
@@ -74,18 +74,18 @@ Then use `node` and the absolute path in either config:
 }
 ```
 
-With Gemini CLI: `gemini mcp add --scope user sso-auditor node "$PWD/packages/mcp/dist/stdio.js"`.
+With Gemini CLI: `gemini mcp add --scope user sso-integration-agent node "$PWD/packages/mcp/dist/stdio.js"`.
 
 ## Which files it can read
 
-Paths must be absolute. Neither tool's MCP docs say whether it shares MCP roots. If the app supports MCP roots, the server reads only inside the folders the app shares, and refuses every read until it has them; if the app supports roots but shares no folders, every read is refused with "the client shared no folders (MCP roots)". If the app does not support roots, the server can read any absolute path your user account can read. Set `SSO_AUDITOR_ALLOWED_DIRS` to limit it either way. Details: [docs/privacy.md](../privacy.md#path-rules).
+Paths must be absolute. Neither tool's MCP docs say whether it shares MCP roots. If the app supports MCP roots, the server reads only inside the folders the app shares, and refuses every read until it has them; if the app supports roots but shares no folders, every read is refused with "the client shared no folders (MCP roots)". If the app does not support roots, the server can read any absolute path your user account can read. Set `SSO_INTEGRATION_AGENT_ALLOWED_DIRS` to limit it either way. Details: [docs/privacy.md](../privacy.md#path-rules).
 
 ## Verify
 
-1. `/mcp` lists `sso-auditor` with its tools.
+1. `/mcp` lists `sso-integration-agent` with its tools.
 2. Ask, with the absolute path of your clone:
 
-   > Use the sso-auditor tools to audit /Users/you/sso-integration-agent/fixtures/okta/saml-response-audience-mismatch.xml against /Users/you/sso-integration-agent/fixtures/okta/sp-metadata.xml.
+   > Use the sso-integration-agent tools to audit /Users/you/sso-integration-agent/fixtures/okta/saml-response-audience-mismatch.xml against /Users/you/sso-integration-agent/fixtures/okta/sp-metadata.xml.
 
 3. Approve the tool calls. You should see `load_artifact`, `parse_saml_response`, `parse_sp_metadata` and `compare_metadata`, and an answer naming an **audience mismatch**: the assertion's audience is `https://app.example.com/` (trailing slash) but the SP entity ID is `https://app.example.com`. The NameID appears masked as `s***@example.org`.
 

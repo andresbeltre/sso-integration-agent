@@ -4,7 +4,7 @@
   "description": "AI agent CLI for diagnosing SSO/SAML/OIDC misconfigurations using Claude tool-use",
   "type": "module",
   "bin": {
-    "sso-auditor": "dist/index.js"
+    "sso-integration-agent": "dist/index.js"
   },
   "files": [
     "dist"
