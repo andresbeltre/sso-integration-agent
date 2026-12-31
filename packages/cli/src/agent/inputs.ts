@@ -8,7 +8,7 @@ import {
   summarizeArtifact,
   type AuditSession,
   type InputType,
-} from "@sso-auditor/core";
+} from "@sso-integration-agent/core";
 
 // Everything in this file runs locally, before the first request. Raw artifact
 // content goes into the session's store; only ids, detected types and masked

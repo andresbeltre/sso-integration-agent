@@ -1,6 +1,6 @@
 import { ErrorCode, McpError } from "@modelcontextprotocol/sdk/types.js";
 import type { GetPromptResult, PromptArgument } from "@modelcontextprotocol/sdk/types.js";
-import { TOOL_DEFINITIONS } from "@sso-auditor/core";
+import { TOOL_DEFINITIONS } from "@sso-integration-agent/core";
 
 export interface PromptSpec {
   name: string;

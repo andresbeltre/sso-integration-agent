@@ -17,7 +17,7 @@ Create or edit one of:
     "sso-auditor": {
       "type": "stdio",
       "command": "npx",
-      "args": ["-y", "@sso-auditor/mcp"]
+      "args": ["-y", "@sso-integration-agent/mcp"]
     }
   }
 }
@@ -30,8 +30,8 @@ The Cursor CLI (`agent`) uses the same configuration.
 ## From source
 
 ```bash
-git clone https://github.com/andresbeltre/sso-auditor-agent.git
-cd sso-auditor-agent
+git clone https://github.com/andresbeltre/sso-integration-agent.git
+cd sso-integration-agent
 npm install
 npm run build
 npm run check:mcp   # should print: MCP ROUNDTRIP OK (<n> tools)
@@ -43,7 +43,7 @@ npm run check:mcp   # should print: MCP ROUNDTRIP OK (<n> tools)
     "sso-auditor": {
       "type": "stdio",
       "command": "node",
-      "args": ["/Users/you/sso-auditor-agent/packages/mcp/dist/stdio.js"]
+      "args": ["/Users/you/sso-integration-agent/packages/mcp/dist/stdio.js"]
     }
   }
 }
@@ -51,12 +51,12 @@ npm run check:mcp   # should print: MCP ROUNDTRIP OK (<n> tools)
 
 ## Which files it can read
 
-Cursor lists MCP roots as supported. When it shares roots, the server reads only inside those folders (typically the open project), and only by absolute path. To audit the repo's fixtures, open the cloned `sso-auditor-agent` folder in Cursor. Details: [docs/privacy.md](../privacy.md#path-rules).
+Cursor lists MCP roots as supported. When it shares roots, the server reads only inside those folders (typically the open project), and only by absolute path. To audit the repo's fixtures, open the cloned `sso-integration-agent` folder in Cursor. Details: [docs/privacy.md](../privacy.md#path-rules).
 
 ## Verify
 
 1. Open **Customize** in the sidebar and check that `sso-auditor` is enabled. With the CLI: `agent mcp list`, then `agent mcp list-tools sso-auditor`.
-2. With the cloned `sso-auditor-agent` folder open, ask in Agent chat:
+2. With the cloned `sso-integration-agent` folder open, ask in Agent chat:
 
    > Use the sso-auditor tools to audit fixtures/okta/saml-response-audience-mismatch.xml against fixtures/okta/sp-metadata.xml. Load them by absolute path.
 

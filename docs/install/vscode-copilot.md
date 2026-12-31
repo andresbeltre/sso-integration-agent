@@ -16,7 +16,7 @@ User-level file: `~/.copilot/mcp-config.json` (or `$COPILOT_HOME/mcp-config.json
     "sso-auditor": {
       "type": "stdio",
       "command": "npx",
-      "args": ["-y", "@sso-auditor/mcp"],
+      "args": ["-y", "@sso-integration-agent/mcp"],
       "tools": ["*"]
     }
   }
@@ -35,7 +35,7 @@ In a workspace, `.vscode/mcp.json`:
     "sso-auditor": {
       "type": "stdio",
       "command": "npx",
-      "args": ["-y", "@sso-auditor/mcp"]
+      "args": ["-y", "@sso-integration-agent/mcp"]
     }
   }
 }
@@ -44,14 +44,14 @@ In a workspace, `.vscode/mcp.json`:
 Or add it to your user profile from a shell:
 
 ```bash
-code --add-mcp '{"name":"sso-auditor","type":"stdio","command":"npx","args":["-y","@sso-auditor/mcp"]}'
+code --add-mcp '{"name":"sso-auditor","type":"stdio","command":"npx","args":["-y","@sso-integration-agent/mcp"]}'
 ```
 
 ## From source
 
 ```bash
-git clone https://github.com/andresbeltre/sso-auditor-agent.git
-cd sso-auditor-agent
+git clone https://github.com/andresbeltre/sso-integration-agent.git
+cd sso-integration-agent
 npm install
 npm run build
 npm run check:mcp   # should print: MCP ROUNDTRIP OK (<n> tools)
@@ -65,7 +65,7 @@ Replace the command in either format with `node` and the absolute path:
     "sso-auditor": {
       "type": "stdio",
       "command": "node",
-      "args": ["/Users/you/sso-auditor-agent/packages/mcp/dist/stdio.js"],
+      "args": ["/Users/you/sso-integration-agent/packages/mcp/dist/stdio.js"],
       "tools": ["*"]
     }
   }
@@ -79,7 +79,7 @@ Paths must be absolute. The docs say the Local harness (Option B) gives servers 
 ## Verify
 
 1. Command Palette > **MCP: List Servers**: `sso-auditor` should be running (**Show Output** shows its log). Accept the trust prompt when VS Code asks to start it.
-2. Open the cloned `sso-auditor-agent` folder, switch Copilot Chat to agent mode, and ask:
+2. Open the cloned `sso-integration-agent` folder, switch Copilot Chat to agent mode, and ask:
 
    > Use the sso-auditor tools to audit fixtures/okta/saml-response-audience-mismatch.xml against fixtures/okta/sp-metadata.xml. Load them by absolute path.
 

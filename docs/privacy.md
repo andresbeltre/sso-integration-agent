@@ -1,6 +1,6 @@
 # Privacy
 
-This page says exactly what SSO Auditor does with the data you give it, for each way of using it. The behavior described here is implemented in `@sso-auditor/core` ([`masking/`](../packages/core/src/masking), [`artifacts/`](../packages/core/src/artifacts), [`session.ts`](../packages/core/src/session.ts)) and is shared by the MCP server and the CLI. Neither SSO Auditor package sends telemetry.
+This page says exactly what SSO Auditor does with the data you give it, for each way of using it. The behavior described here is implemented in `@sso-integration-agent/core` ([`masking/`](../packages/core/src/masking), [`artifacts/`](../packages/core/src/artifacts), [`session.ts`](../packages/core/src/session.ts)) and is shared by the MCP server and the CLI. Neither SSO Auditor package sends telemetry.
 
 ## Short version
 
@@ -13,7 +13,7 @@ This page says exactly what SSO Auditor does with the data you give it, for each
 
 ## Who receives what
 
-SSO Auditor's own code makes no network calls: `@sso-auditor/core` and `@sso-auditor/mcp` have no network code, and the CLI talks only to the Anthropic API.
+SSO Auditor's own code makes no network calls: `@sso-integration-agent/core` and `@sso-integration-agent/mcp` have no network code, and the CLI talks only to the Anthropic API.
 
 | Mode | Process that reads your files | Data that leaves your machine | Recipient |
 |---|---|---|---|

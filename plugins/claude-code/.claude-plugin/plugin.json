@@ -7,8 +7,8 @@
     "name": "Andrés Beltré",
     "url": "https://github.com/andresbeltre"
   },
-  "homepage": "https://github.com/andresbeltre/sso-auditor-agent",
-  "repository": "https://github.com/andresbeltre/sso-auditor-agent",
+  "homepage": "https://github.com/andresbeltre/sso-integration-agent",
+  "repository": "https://github.com/andresbeltre/sso-integration-agent",
   "license": "MIT",
   "keywords": ["sso", "saml", "oidc", "jwt", "mcp", "diagnostics"]
 }

@@ -1,5 +1,5 @@
 import type Anthropic from "@anthropic-ai/sdk";
-import type { DiagnosisReport } from "@sso-auditor/core";
+import type { DiagnosisReport } from "@sso-integration-agent/core";
 
 // ── Input ─────────────────────────────────────────────────────────────────────
 
