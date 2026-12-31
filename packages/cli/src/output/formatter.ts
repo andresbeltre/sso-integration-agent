@@ -67,7 +67,7 @@ export function formatReport(report: DiagnosisReport, iterations: number): strin
 
   // ── Header ─────────────────────────────────────────────────────────────
   lines.push("");
-  lines.push(chalk.cyan.bold("  SSO INTEGRATION AGENT — DIAGNOSIS REPORT"));
+  lines.push(chalk.cyan.bold("  SSO AUDITOR — DIAGNOSIS REPORT"));
   lines.push(`  ${BOLD_HR}`);
 
   // ── Meta ───────────────────────────────────────────────────────────────

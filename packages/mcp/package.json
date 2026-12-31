@@ -17,7 +17,7 @@
   },
   "type": "module",
   "bin": {
-    "sso-integration-agent-mcp": "dist/stdio.js"
+    "sso-auditor-mcp": "dist/stdio.js"
   },
   "exports": {
     ".": {

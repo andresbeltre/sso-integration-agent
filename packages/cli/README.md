@@ -1,6 +1,6 @@
 # @sso-integration-agent/cli
 
-`sso-integration-agent`: a command-line SSO diagnosis agent. You give it SAML responses, JWTs, IdP/SP metadata, an error code, a HAR capture or an error screenshot; Claude (through the Anthropic API, with your API key) calls the [`@sso-integration-agent/core`](https://github.com/andresbeltre/sso-integration-agent/blob/main/packages/core/README.md) tools on them and prints a report with ranked issues and fix steps.
+`sso-auditor`: a command-line SSO diagnosis agent. You give it SAML responses, JWTs, IdP/SP metadata, an error code, a HAR capture or an error screenshot; Claude (through the Anthropic API, with your API key) calls the [`@sso-integration-agent/core`](https://github.com/andresbeltre/sso-integration-agent/blob/main/packages/core/README.md) tools on them and prints a report with ranked issues and fix steps.
 
 Use this package for scripts, CI, or when you have an Anthropic API key and no AI app. If you use an AI app (Claude Code, Claude Desktop, Codex, Gemini CLI, Cursor, VS Code + Copilot), use [`@sso-integration-agent/mcp`](https://github.com/andresbeltre/sso-integration-agent/blob/main/packages/mcp/README.md) instead: the app does the reasoning on your existing subscription and no API key is needed.
 
@@ -12,7 +12,7 @@ After the package is published:
 
 ```bash
 npm install -g @sso-integration-agent/cli
-sso-integration-agent --version
+sso-auditor --version
 ```
 
 ### From source
@@ -25,7 +25,7 @@ npm run build
 node packages/cli/dist/index.js audit --help
 ```
 
-Everywhere below, replace `sso-integration-agent` with `node <repo>/packages/cli/dist/index.js` when running from source.
+Everywhere below, replace `sso-auditor` with `node <repo>/packages/cli/dist/index.js` when running from source.
 
 ## Configure
 
@@ -35,18 +35,18 @@ Everywhere below, replace `sso-integration-agent` with `node <repo>/packages/cli
 | `ANTHROPIC_MODEL` | no | `claude-opus-5-5` | Model id for every request. |
 | `ANTHROPIC_EFFORT` | no | `medium` | Reasoning effort: `low`, `medium`, `high`, `xhigh` or `max`. Any other value prints a warning and uses `medium`. |
 | `AGENT_MAX_ITERATIONS` | no | `10` | Maximum model turns before the agent stops. |
-| `SSO_INTEGRATION_AGENT_ALLOWED_DIRS` | no | unset | Restrict file reads (all inputs except `--image`) to these absolute directories, separated by `:` (macOS/Linux) or `;` (Windows). See [Path rules](https://github.com/andresbeltre/sso-integration-agent/blob/main/docs/privacy.md#path-rules). |
+| `SSO_AUDITOR_ALLOWED_DIRS` | no | unset | Restrict file reads (all inputs except `--image`) to these absolute directories, separated by `:` (macOS/Linux) or `;` (Windows). See [Path rules](https://github.com/andresbeltre/sso-integration-agent/blob/main/docs/privacy.md#path-rules). |
 
 On start the CLI loads a `.env` file from the **current directory** (with [dotenv](https://github.com/motdotla/dotenv)), and values in it **override** variables already set in your shell. The repository's [`.env.example`](https://github.com/andresbeltre/sso-integration-agent/blob/main/.env.example) lists the variables.
 
-`SSO_INTEGRATION_AGENT_MASK` (the MCP server's masking switch) is ignored by the CLI. Use `--no-mask`.
+`SSO_AUDITOR_MASK` (the MCP server's masking switch) is ignored by the CLI. Use `--no-mask`.
 
 The Anthropic SDK also reads its own environment variables, such as `ANTHROPIC_BASE_URL`.
 
 ## Usage
 
 ```
-sso-integration-agent audit [options]
+sso-auditor audit [options]
 ```
 
 At least one of `-i`, `--text`, `--har` or `--image` is required.
@@ -63,7 +63,7 @@ At least one of `-i`, `--text`, `--har` or `--image` is required.
 | `--audience <value>` | Expected OIDC audience. Sent to Claude as given, for it to pass to `validate_oidc_claims` (which compares it with the token's `aud`). |
 | `--no-mask` | Turn off people-masking for this run (prints a warning to stderr). Cookies, tokens, passwords and signature values are still removed. |
 | `--json` | Print the report as JSON on stdout. The banner and progress lines are suppressed so stdout is only JSON; warnings still go to stderr. |
-| `-V, --version` | Print the version (top-level: `sso-integration-agent -V`). |
+| `-V, --version` | Print the version (top-level: `sso-auditor -V`). |
 | `-h, --help` | Help. |
 
 Relative paths are resolved from the current directory.
@@ -72,22 +72,22 @@ Relative paths are resolved from the current directory.
 
 ```bash
 # Error code
-sso-integration-agent audit --text AADSTS50105
+sso-auditor audit --text AADSTS50105
 
 # SAML response with both metadata files
-sso-integration-agent audit -i saml-response.xml --idp-metadata idp-metadata.xml --sp-metadata sp-metadata.xml
+sso-auditor audit -i saml-response.xml --idp-metadata idp-metadata.xml --sp-metadata sp-metadata.xml
 
 # ID token with expected issuer and audience
-sso-integration-agent audit -i id-token.jwt --issuer https://login.microsoftonline.com/<tenant>/v2.0 --audience <client-id>
+sso-auditor audit -i id-token.jwt --issuer https://login.microsoftonline.com/<tenant>/v2.0 --audience <client-id>
 
 # HAR capture of the failed sign-in
-sso-integration-agent audit --har sign-in.har
+sso-auditor audit --har sign-in.har
 
 # Screenshot of the error page (cropped to the error box)
-sso-integration-agent audit --image error.png
+sso-auditor audit --image error.png
 
 # JSON for scripts
-sso-integration-agent audit -i saml-response.xml --json > report.json
+sso-auditor audit -i saml-response.xml --json > report.json
 ```
 
 The repository's fixtures work as inputs, for example (from the repo root):

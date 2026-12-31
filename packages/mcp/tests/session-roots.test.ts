@@ -36,7 +36,7 @@ afterEach(async () => {
 });
 
 async function connect(client: Client) {
-  // env: {} keeps the developer's SSO_INTEGRATION_AGENT_* variables out of the test.
+  // env: {} keeps the developer's SSO_AUDITOR_* variables out of the test.
   const server = createServer({ session: createSession({ env: {} }) });
   const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
   await Promise.all([server.connect(serverTransport), client.connect(clientTransport)]);
