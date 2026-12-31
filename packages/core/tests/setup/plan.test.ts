@@ -72,6 +72,38 @@ describe("buildPlan", () => {
   });
 });
 
+describe("plan claims", () => {
+  const app = { appName: "A", spEntityId: "https://a.example.com", acsUrl: "https://a.example.com/acs" };
+  it("suggests Entra claim sources and never guesses unknown ones", () => {
+    const p = buildPlan(guide("entra", "saml"), {
+      ...app,
+      nameIdFormat: "email",
+      attributes: ["email", "firstName", "last_name", "costCenter"],
+    });
+    expect(p.claims?.items.map((c) => [c.claim, c.suggestedSource])).toEqual([
+      ["Unique User Identifier (Name ID)", "user.mail"],
+      ["email", "user.mail"],
+      ["firstName", "user.givenname"],
+      ["last_name", "user.surname"],
+      ["costCenter", null],
+    ]);
+    expect(p.claims?.items[0]?.note).toMatch(/user\.userprincipalname/);
+    expect(p.claims?.note).toMatch(/Namespace empty/);
+    // no NameID source for other formats, and no section without claims or for guides without suggestions
+    expect(buildPlan(guide("entra", "saml"), { ...app, nameIdFormat: "persistent" }).claims).toBeUndefined();
+    expect(buildPlan(guide("okta", "saml"), { ...app, attributes: ["email"] }).claims).toBeUndefined();
+  });
+  it("points Entra groups at a group claim, not a user attribute", () => {
+    const p = buildPlan(guide("entra", "saml"), { ...app, attributes: ["groups", "memberOf"] });
+    expect(p.claims?.items.map((c) => c.suggestedSource)).toEqual(["Add a group claim", "Add a group claim"]);
+    expect(p.claims?.items[0]?.note).toMatch(/150/);
+    expect(p.claims?.items[0]?.note).toMatch(/nested/);
+  });
+  it("names Entra's non-gallery option", () => {
+    expect(text(buildPlan(guide("entra", "saml"), app))).toContain("Create your own application, then Integrate any other application");
+  });
+});
+
 describe("preflight", () => {
   const errors = (p: IntegrationPlan) => p.preflight.filter((f) => f.severity === "error").map((f) => f.message).join("\n");
   it("preflight catches URL, metadata and NameID problems", () => {

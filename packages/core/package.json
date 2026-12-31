@@ -1,6 +1,6 @@
 {
   "name": "@sso-integration-agent/core",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "SSO integration setup guides, integration checks, SAML/OIDC parsers and diagnosis tools (provider-neutral, no AI or CLI dependencies)",
   "type": "module",
   "exports": {

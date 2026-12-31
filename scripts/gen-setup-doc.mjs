@@ -38,6 +38,13 @@ export function renderSetupDoc(guides) {
     });
     p("", "Values the IdP hands to the app:", "");
     for (const h of g.handoff) p(`- **${h.idpLabel}** → ${h.spMeaning}${h.secret ? " (secret)" : ""}`);
+    if (g.claimSources) {
+      const { email, others, nameIdClaim, note } = g.claimSources;
+      p("", "Suggested claim sources:", "", "| Attribute | Source | Note |", "|---|---|---|");
+      p(`| ${cell(nameIdClaim)}, when the format is emailAddress | ${cell(email.source)} | ${cell(email.note ?? "")} |`);
+      for (const s of [email, ...others]) p(`| ${s.names.map(cell).join(", ")} | ${cell(s.source)} | ${cell(s.note ?? "")} |`);
+      if (note) p("", note);
+    }
     if (g.rules.length > 0) {
       p("", "Checked before setup:", "");
       for (const r of g.rules) p(`- ${r.message}`);

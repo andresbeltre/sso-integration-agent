@@ -76,6 +76,15 @@ export function formatPlan(p: IntegrationPlan): string {
     if (s.menuPath) lines.push(chalk.dim(`      Path: ${s.menuPath}${s.pathConfirmed ? "" : " (not confirmed by the vendor page)"}`));
     if (s.note) lines.push(chalk.dim(`      Note: ${s.note}`));
   }
+  if (p.claims) {
+    lines.push("");
+    lines.push(chalk.bold("Claims (suggested sources)"));
+    for (const c of p.claims.items) {
+      lines.push(`  - ${c.claim} <- ${c.suggestedSource ?? chalk.yellow("choose the user attribute that holds it")}`);
+      if (c.note) lines.push(chalk.dim(`    Note: ${c.note}`));
+    }
+    if (p.claims.note) lines.push(chalk.dim(`  ${p.claims.note}`));
+  }
   lines.push("");
   lines.push(chalk.bold("Hand to the app"));
   for (const h of p.handoff) {

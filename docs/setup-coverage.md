@@ -26,13 +26,17 @@ Sources:
 
 - https://learn.microsoft.com/en-us/entra/identity/enterprise-apps/add-application-portal-setup-sso
 - https://learn.microsoft.com/en-us/entra/identity/enterprise-apps/add-application-portal
+- https://learn.microsoft.com/en-us/entra/external-id/customers/how-to-register-saml-app
 - https://learn.microsoft.com/en-us/entra/identity/enterprise-apps/add-application-portal-assign-users
 - https://learn.microsoft.com/en-us/entra/identity-platform/saml-claims-customization
+- https://learn.microsoft.com/en-us/entra/identity-platform/reference-claims-customization
+- https://learn.microsoft.com/en-us/entra/identity/saas-apps/atlassian-cloud-tutorial
+- https://learn.microsoft.com/en-us/entra/identity/hybrid/connect/how-to-connect-fed-group-claims
 - https://learn.microsoft.com/en-us/entra/identity/enterprise-apps/tutorial-manage-certificates-for-federated-single-sign-on
 
 | # | Phase | Who | Step | Menu path |
 |---|---|---|---|---|
-| 1 | create | IdP | Select New application. If the app is in the Microsoft Entra gallery, pick it and follow its configuration guide; otherwise add it as your own (non-gallery) application. Name it {{appName}} and select Create. | Entra ID > Enterprise apps > All applications > New application |
+| 1 | create | IdP | Select New application. If the app is in the Microsoft Entra gallery, pick it and follow its configuration guide; otherwise select Create your own application, then Integrate any other application you don't find in the gallery (Non-gallery). Name it {{appName}} and select Create. | Entra ID > Enterprise apps > All applications > New application |
 | 2 | configure | IdP | Open Single sign-on and select SAML. | Entra ID > Enterprise apps > All applications > {{appName}} > Single sign-on |
 | 3 | configure | IdP | In Basic SAML Configuration select Edit. Set Identifier (Entity ID) to exactly {{spEntityId}} and Reply URL (Assertion Consumer Service URL) to exactly {{acsUrl}}. Set Sign on URL to {{signOnUrl}}. Select Save. | Entra ID > Enterprise apps > All applications > {{appName}} > Single sign-on > Basic SAML Configuration > Edit |
 | 4 | configure | IdP | In Attributes & Claims select Edit. Set the name identifier (Unique User Identifier) format to {{nameIdFormat}}. Add a claim for each attribute the app needs: {{attributes}}. | Entra ID > Enterprise apps > All applications > {{appName}} > Single sign-on > Attributes & Claims > Edit |
@@ -48,6 +52,18 @@ Values the IdP hands to the app:
 - **Microsoft Entra Identifier** → IdP entity ID / issuer
 - **Logout URL** → IdP single logout URL (optional)
 - **Certificate (Raw / Base64) or Federation Metadata XML** → IdP signing certificate (or full IdP metadata)
+
+Suggested claim sources:
+
+| Attribute | Source | Note |
+|---|---|---|
+| Unique User Identifier (Name ID), when the format is emailAddress | user.mail | user.mail can be empty, for example for users without a Microsoft 365 license. Check that it is filled in for every user; if it isn't, use user.userprincipalname, but only where it equals the email the app stores. See https://learn.microsoft.com/en-us/entra/identity/saas-apps/atlassian-cloud-tutorial |
+| email, mail, emailAddress, userEmail | user.mail | user.mail can be empty, for example for users without a Microsoft 365 license. Check that it is filled in for every user; if it isn't, use user.userprincipalname, but only where it equals the email the app stores. See https://learn.microsoft.com/en-us/entra/identity/saas-apps/atlassian-cloud-tutorial |
+| firstName, givenName, fname | user.givenname |  |
+| lastName, surname, familyName, sn, lname | user.surname |  |
+| groups, group, memberOf | Add a group claim | This is a separate option in Attributes & Claims, not a user attribute. Select Customize the name of the group claim to enter the name the app expects. By default the claim carries group object IDs, not names: check which the app expects. Above 150 groups per user (nested ones included) Entra leaves groups out of the SAML assertion; to stay under that, select Groups assigned to the application, which counts direct members only, not nested groups. See https://learn.microsoft.com/en-us/entra/identity/hybrid/connect/how-to-connect-fed-group-claims |
+
+Enter each claim name exactly as the app expects it and leave Namespace empty, unless the app expects URI-style names.
 
 Limits:
 

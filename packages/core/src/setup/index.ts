@@ -11,7 +11,7 @@ export function findGuide(idp: VendorIdp, protocol: SetupProtocol): SetupGuide |
 }
 
 export { buildPlan, specFromSpMetadata } from "./plan.js";
-export type { IntegrationPlan, PlanStep, PlanHandoff } from "./plan.js";
+export type { IntegrationPlan, PlanStep, PlanHandoff, PlanClaim, PlanClaims } from "./plan.js";
 export { preflight } from "./preflight.js";
 export type { PreflightFinding } from "./preflight.js";
 export { NAME_ID_FORMATS, normalizeNameIdFormat } from "./nameid.js";

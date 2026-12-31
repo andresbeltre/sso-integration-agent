@@ -49,8 +49,8 @@ export {
   SETUP_GUIDES, findGuide, buildPlan, specFromSpMetadata, preflight, NAME_ID_FORMATS, normalizeNameIdFormat,
 } from "./setup/index.js";
 export type {
-  SetupGuide, SetupStep, SetupPhase, SetupProtocol, AppSpec, AppField, OidcAppType, HandoffValue, VendorRule,
-  IntegrationPlan, PlanStep, PlanHandoff, PreflightFinding,
+  SetupGuide, SetupStep, SetupPhase, SetupProtocol, AppSpec, AppField, OidcAppType, HandoffValue, VendorRule, ClaimSource,
+  IntegrationPlan, PlanStep, PlanHandoff, PlanClaim, PlanClaims, PreflightFinding,
 } from "./setup/index.js";
 export { PLAN_INTEGRATION_TOOL } from "./tools/plan-tool.js";
 export { verifySaml, verifyOidc, certificateDates, CERT_WARN_DAYS } from "./setup/index.js";

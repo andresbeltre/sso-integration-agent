@@ -149,6 +149,8 @@ Use these when someone is connecting an app to an identity provider, not only wh
    If missing is not empty, ask for those values.
 3. Give the user the steps in order, with each step's menu path and the vendor's field names. Repeat the plan's
    values exactly. If a step has pathConfirmed false, say the path is not confirmed by the vendor page and give its note.
+   If the plan has claims, give each claim's suggestedSource and note with the claims step, as suggestions the admin
+   checks against real users. Where suggestedSource is null, ask which user attribute holds the value; don't guess.
 4. Give the handoff list: which IdP values the app's admin enters where. Values marked secret go straight into the
    app's secret store: tell the user never to paste them into chat, tickets or email.
 
