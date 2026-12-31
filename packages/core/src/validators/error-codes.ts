@@ -26,7 +26,6 @@ const AFFECTED: Record<FixSide, AffectedSystem> = {
   user: "unknown",
 };
 
-/** Pure adapter from a catalog entry to the legacy ErrorCodeInfo shape. */
 export function toErrorCodeInfo(entry: CatalogEntry): ErrorCodeInfo {
   const info: ErrorCodeInfo = {
     protocol: entry.protocol,
@@ -60,7 +59,6 @@ export function lookupErrorCode(code: string, idp?: IdpId): ErrorCodeInfo | null
   return entry ? toErrorCodeInfo(entry) : null;
 }
 
-/** IdPs that have a catalog entry for this code (any kind), in catalog order. */
 export function idpsWithCode(code: string): IdpId[] {
   return [...new Set(findEntries(code).map((e) => e.idp))];
 }

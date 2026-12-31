@@ -9,9 +9,7 @@ Use this package for scripts, CI, or when you have an Anthropic API key and no A
 
 ## Install
 
-Requires Node.js 20 or later and an [Anthropic API key](https://console.anthropic.com).
-
-After the package is published:
+Requires Node.js 20 or later. `audit` also needs an [Anthropic API key](https://console.anthropic.com); `plan` and `verify` don't.
 
 ```bash
 npm install -g @sso-integration-agent/cli
@@ -25,16 +23,16 @@ git clone https://github.com/andresbeltre/sso-integration-agent.git
 cd sso-integration-agent
 npm install
 npm run build
-node packages/cli/dist/index.js audit --help
+node packages/cli/dist/bin/index.js audit --help
 ```
 
-Everywhere below, replace `sso-integration-agent` with `node <repo>/packages/cli/dist/index.js` when running from source.
+Everywhere below, replace `sso-integration-agent` with `node <repo>/packages/cli/dist/bin/index.js` when running from source.
 
 ## Configure
 
 | Variable | Required | Default | Meaning |
 |---|---|---|---|
-| `ANTHROPIC_API_KEY` | yes | none | Your API key. The CLI exits with an error if it is not set. |
+| `ANTHROPIC_API_KEY` | for `audit` | none | Your API key. `audit` exits with an error if it is not set. |
 | `ANTHROPIC_MODEL` | no | `claude-opus-5-5` | Model id for every request. |
 | `ANTHROPIC_EFFORT` | no | `medium` | Reasoning effort: `low`, `medium`, `high`, `xhigh` or `max`. Any other value prints a warning and uses `medium`. |
 | `AGENT_MAX_ITERATIONS` | no | `10` | Maximum model turns before the agent stops. |
@@ -120,7 +118,7 @@ sso-integration-agent audit -i saml-response.xml --json > report.json
 The repository's fixtures work as inputs, for example (from the repo root):
 
 ```bash
-node packages/cli/dist/index.js audit -i fixtures/saml-response-broken.xml \
+node packages/cli/dist/bin/index.js audit -i fixtures/saml-response-broken.xml \
   --idp-metadata fixtures/idp-metadata.xml --sp-metadata fixtures/sp-metadata.xml
 ```
 
@@ -152,7 +150,7 @@ Full details per mode, including exactly what masking hides and keeps: [docs/pri
 
 ## Dependencies
 
-`@sso-integration-agent/core` (MIT), `@anthropic-ai/sdk` ^1.8 (Apache-2.0, compatible with this package's MIT license), `commander`, `chalk` (MIT), `dotenv` (BSD-2-Clause).
+`@sso-integration-agent/core` (MIT), `@anthropic-ai/sdk` ^1.8 (Apache-2.0, compatible with this package's MIT license), `fast-xml-parser`, `commander`, `chalk` (MIT), `dotenv` (BSD-2-Clause). The command is bundled, except for `fast-xml-parser` and the Anthropic SDK; the licences of the bundled libraries are in `dist/bin/THIRD_PARTY_LICENSES.txt`.
 
 ## License
 

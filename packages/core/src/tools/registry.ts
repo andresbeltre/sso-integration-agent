@@ -15,10 +15,6 @@ import type { ToolResult, ToolDefinition } from "./types.js";
 
 export type { ToolResult, ToolDefinition };
 
-// ── Handler dispatch map ──────────────────────────────────────────────────────
-
-// One line per tool module (each lives in its own file); their definitions are
-// appended after the built-in ones, and their results are masked in executeTool.
 const TOOL_MODULES: ToolModule[] = [
   loadArtifactTool,
   checkIdentityValuesTool,
@@ -42,8 +38,6 @@ const HANDLERS: Record<string, ToolHandler> = {
   generate_diagnosis_report: handleGenerateDiagnosisReport,
   ...Object.fromEntries(TOOL_MODULES.map((t) => [t.definition.name, t.handler])),
 };
-
-// ── Tool definitions (provider-neutral tool-use schema) ─────────────────────────────────
 
 const BASE_DEFINITIONS: ToolDefinition[] = [
   {
@@ -245,8 +239,6 @@ export const TOOL_DEFINITIONS: ToolDefinition[] = [
   ...TOOL_MODULES.map((t) => t.definition),
 ];
 
-// ── Input validation ──────────────────────────────────────────────────────────
-
 type JsonSchemaProp = { type?: string; enum?: unknown[] };
 
 function jsonType(value: unknown): string {
@@ -255,11 +247,7 @@ function jsonType(value: unknown): string {
   return typeof value === "number" && Number.isInteger(value) ? "integer" : typeof value;
 }
 
-/**
- * Check a tool input against the top level of the tool's input_schema:
- * required keys present, declared types and enums respected.
- * Returns an error message, or null when the input is valid.
- */
+/** Checks the top level of input_schema only. Returns an error message, or null when valid. */
 export function validateToolInput(name: string, input: unknown): string | null {
   const tool = TOOL_DEFINITIONS.find((t) => t.name === name);
   if (!tool) return null; // executeTool reports unknown tools
@@ -286,12 +274,7 @@ export function validateToolInput(name: string, input: unknown): string | null {
   return null;
 }
 
-// ── Executor ──────────────────────────────────────────────────────────────────
-
-/**
- * Execute a tool by name with the input from Claude's tool_use block.
- * Never throws — errors are returned as { success: false, error }.
- */
+/** Never throws: errors are returned as { success: false, error }. */
 export interface ExecuteToolOptions {
   session?: AuditSession;
 }

@@ -126,7 +126,6 @@ export class Masker {
   private readonly salt: Buffer;
   private readonly maskToRaws = new Map<string, Set<string>>();
   private readonly rawToMask = new Map<string, string>();
-  private redactRe: RegExp | null = null;
 
   constructor(opts: { enabled: boolean; salt?: Buffer }) {
     this.enabled = opts.enabled;
@@ -144,7 +143,6 @@ export class Masker {
     // `value`-kind raws (unknown attribute values) stay resolvable but are never redacted
     // globally: they can equal structure we keep, such as an issuer URL.
     if (!redact) return;
-    if (!this.rawToMask.has(trimmed) || !this.rawToMask.has(raw)) this.redactRe = null;
     this.rawToMask.set(trimmed, mask);
     this.rawToMask.set(raw, mask);
   }
@@ -207,21 +205,18 @@ export class Masker {
       if (kind === "email") return this.email(raw);
       return this.token(kind === "ip" ? "ip" : "phone", raw);
     });
-    const re = this.redactionRegex();
+    const re = this.redactionRegex(out);
     if (re) out = out.replace(re, (m) => this.rawToMask.get(m) ?? m);
     return out;
   }
 
-  private redactionRegex(): RegExp | null {
-    if (this.redactRe) return this.redactRe;
-    const raws = [...this.rawToMask.keys()].filter((r) => r.length >= 3);
+  /** Longest first, so a value never hides a longer one that contains it. */
+  private redactionRegex(text: string): RegExp | null {
+    const raws: string[] = [];
+    for (const r of this.rawToMask.keys()) if (r.length >= 3 && text.includes(r)) raws.push(r);
     if (raws.length === 0) return null;
     raws.sort((a, b) => b.length - a.length);
-    this.redactRe = new RegExp(
-      `(?<![A-Za-z0-9])(?:${raws.map(escapeRegExp).join("|")})(?![A-Za-z0-9])`,
-      "g",
-    );
-    return this.redactRe;
+    return new RegExp(`(?<![A-Za-z0-9])(?:${raws.map(escapeRegExp).join("|")})(?![A-Za-z0-9])`, "g");
   }
 
   deep(value: unknown, key?: string): unknown {

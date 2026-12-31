@@ -49,7 +49,7 @@ cd sso-integration-agent
 npm install
 npm run build
 npm run check:mcp   # should print: MCP ROUNDTRIP OK (<n> tools)
-echo "$PWD/packages/mcp/dist/stdio.js"   # the absolute path for the config
+echo "$PWD/packages/mcp/dist/bin/stdio.js"   # the absolute path for the config
 ```
 
 Then use `node` and that absolute path:
@@ -59,13 +59,13 @@ Then use `node` and that absolute path:
   "mcpServers": {
     "sso-integration-agent": {
       "command": "node",
-      "args": ["/Users/you/sso-integration-agent/packages/mcp/dist/stdio.js"]
+      "args": ["/Users/you/sso-integration-agent/packages/mcp/dist/bin/stdio.js"]
     }
   }
 }
 ```
 
-On Windows, escape backslashes in JSON: `"C:\\Users\\you\\sso-integration-agent\\packages\\mcp\\dist\\stdio.js"`.
+On Windows, escape backslashes in JSON: `"C:\\Users\\you\\sso-integration-agent\\packages\\mcp\\dist\\bin\\stdio.js"`.
 
 ## Which files it can read
 

@@ -60,7 +60,6 @@ async function realDirs(dirs: readonly string[]): Promise<string[]> {
     try {
       out.push(await realpath(d));
     } catch {
-      // missing root: dropped
     }
   }
   return out;

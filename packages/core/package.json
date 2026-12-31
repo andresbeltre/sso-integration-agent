@@ -1,6 +1,6 @@
 {
   "name": "@sso-integration-agent/core",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "SSO integration setup guides, integration checks, SAML/OIDC parsers and diagnosis tools (provider-neutral, no AI or CLI dependencies)",
   "type": "module",
   "exports": {
@@ -18,7 +18,7 @@
     "node": ">=20.0.0"
   },
   "dependencies": {
-    "fast-xml-parser": "^4.5.3"
+    "fast-xml-parser": "^5.12.2"
   },
   "repository": {
     "type": "git",

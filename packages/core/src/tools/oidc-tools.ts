@@ -49,7 +49,6 @@ export async function handleValidateOidcClaims(
   const now = Math.floor(Date.now() / 1000);
   const issues: { claim: string; expected: string; actual: string; severity: string }[] = [];
 
-  // ── exp (expiry) ──────────────────────────────────────────────────────────
   if (claims["exp"] === undefined) {
     issues.push({ claim: "exp", expected: "unix timestamp", actual: "missing", severity: "MEDIUM" });
   } else if (typeof claims["exp"] === "number" && now > claims["exp"]) {
@@ -62,7 +61,6 @@ export async function handleValidateOidcClaims(
     });
   }
 
-  // ── nbf (not before) ─────────────────────────────────────────────────────
   if (typeof claims["nbf"] === "number" && now < claims["nbf"]) {
     const secondsAhead = claims["nbf"] - now;
     issues.push({
@@ -73,7 +71,6 @@ export async function handleValidateOidcClaims(
     });
   }
 
-  // ── iss (issuer) ──────────────────────────────────────────────────────────
   if (!claims["iss"]) {
     issues.push({ claim: "iss", expected: "issuer URL", actual: "missing", severity: "HIGH" });
   } else if (expectedIssuer && claims["iss"] !== expectedIssuer) {
@@ -85,7 +82,6 @@ export async function handleValidateOidcClaims(
     });
   }
 
-  // ── aud (audience) ────────────────────────────────────────────────────────
   if (!claims["aud"]) {
     issues.push({ claim: "aud", expected: "audience value", actual: "missing", severity: "HIGH" });
   } else if (expectedAudience) {
@@ -102,7 +98,6 @@ export async function handleValidateOidcClaims(
     }
   }
 
-  // ── sub (subject) ─────────────────────────────────────────────────────────
   if (!claims["sub"]) {
     issues.push({ claim: "sub", expected: "user identifier", actual: "missing", severity: "MEDIUM" });
   }

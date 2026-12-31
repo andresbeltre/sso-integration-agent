@@ -4,7 +4,6 @@ import { ENTRA_OIDC, ENTRA_SAML } from "./guides/entra.js";
 import { OKTA_OIDC, OKTA_SAML } from "./guides/okta.js";
 import { GOOGLE_SAML } from "./guides/google.js";
 
-/** Every setup guide, one per IdP and protocol. */
 export const SETUP_GUIDES: readonly SetupGuide[] = [ENTRA_SAML, ENTRA_OIDC, OKTA_SAML, OKTA_OIDC, GOOGLE_SAML];
 
 export function findGuide(idp: VendorIdp, protocol: SetupProtocol): SetupGuide | undefined {

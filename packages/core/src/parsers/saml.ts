@@ -1,6 +1,4 @@
-import { XMLParser } from "fast-xml-parser";
-
-// ── Result types ──────────────────────────────────────────────────────────────
+import { xmlParser } from "./xml.js";
 
 export interface SamlSubject {
   nameId: string | null;
@@ -47,10 +45,7 @@ export interface ParsedSamlResponse {
   parseErrors: string[];
 }
 
-// ── XML parser config ─────────────────────────────────────────────────────────
-
-// Elements that may appear 0-N times: always return as array to simplify parsing
-const ALWAYS_ARRAY = new Set([
+const parseXml = xmlParser([
   "Attribute",
   "AttributeValue",
   "AudienceRestriction",
@@ -63,19 +58,6 @@ const ALWAYS_ARRAY = new Set([
   "RequestedAttribute",
 ]);
 
-const parser = new XMLParser({
-  ignoreAttributes: false,
-  attributeNamePrefix: "@_",
-  removeNSPrefix: true,
-  parseAttributeValue: false, // keep ISO timestamps as strings
-  trimValues: true,
-  isArray: (name) => ALWAYS_ARRAY.has(name),
-  processEntities: true,
-});
-
-// ── Helpers ───────────────────────────────────────────────────────────────────
-
-/** Extract text content from a fast-xml-parser node (handles string | { #text } | other) */
 function getText(val: unknown): string | null {
   if (val === null || val === undefined) return null;
   if (typeof val === "string") return val.trim() || null;
@@ -87,7 +69,6 @@ function getText(val: unknown): string | null {
   return null;
 }
 
-/** Collect all AttributeValue strings, handling single/array/object forms */
 function getAttributeValues(val: unknown): string[] {
   if (val === null || val === undefined) return [];
   if (typeof val === "string") return val ? [val] : [];
@@ -100,7 +81,6 @@ function getAttributeValues(val: unknown): string[] {
   return [];
 }
 
-/** Walk a parsed AttributeStatement node and return Record<name, values[]> */
 function extractAttributes(attrStmt: unknown): Record<string, string[]> {
   if (!attrStmt || typeof attrStmt !== "object") return {};
   const stmt = attrStmt as Record<string, unknown>;
@@ -120,7 +100,6 @@ function extractAttributes(attrStmt: unknown): Record<string, string[]> {
   return result;
 }
 
-/** Parse a single <Assertion> node (after removeNSPrefix) */
 function parseAssertion(node: Record<string, unknown>): ParsedSamlAssertion {
   const subject = (node["Subject"] as Record<string, unknown> | undefined) ?? {};
   const nameIdNode = subject["NameID"];
@@ -145,7 +124,6 @@ function parseAssertion(node: Record<string, unknown>): ParsedSamlAssertion {
   const authnStmt = node["AuthnStatement"] as Record<string, unknown> | undefined;
   const authnCtx = authnStmt?.["AuthnContext"] as Record<string, unknown> | undefined;
 
-  // Attributes may come from one AttributeStatement or multiple (rare)
   const attrStmtRaw = node["AttributeStatement"];
   const attributes = Array.isArray(attrStmtRaw)
     ? Object.assign({}, ...attrStmtRaw.map(extractAttributes))
@@ -186,23 +164,17 @@ function parseAssertion(node: Record<string, unknown>): ParsedSamlAssertion {
   };
 }
 
-// ── Public API ────────────────────────────────────────────────────────────────
-
-/** Decode a base64-encoded SAML artifact (SAML HTTP-POST binding) */
 export function decodeBase64Saml(base64: string): string {
   return Buffer.from(base64.replace(/\s/g, ""), "base64").toString("utf-8");
 }
 
-/**
- * Parse a raw SAML Response or standalone Assertion XML string.
- * Returns a structured result with all issues as `parseErrors` — never throws.
- */
+/** Parses a Response or a standalone Assertion. Never throws: errors go in `parseErrors`. */
 export function parseSamlXml(xml: string): ParsedSamlResponse {
   const errors: string[] = [];
   let parsed: Record<string, unknown>;
 
   try {
-    parsed = parser.parse(xml) as Record<string, unknown>;
+    parsed = parseXml(xml) as Record<string, unknown>;
   } catch (err) {
     return {
       type: "response",
@@ -219,14 +191,12 @@ export function parseSamlXml(xml: string): ParsedSamlResponse {
     };
   }
 
-  // Top-level node may be Response or Assertion (standalone)
   const responseNode = (parsed["Response"] ?? parsed["AuthnResponse"]) as
     | Record<string, unknown>
     | undefined;
   const standaloneAssertion = parsed["Assertion"] as Record<string, unknown> | undefined;
 
   if (standaloneAssertion) {
-    // Standalone assertion (no wrapping Response)
     let assertion: ParsedSamlAssertion;
     try {
       assertion = parseAssertion(standaloneAssertion);
@@ -265,12 +235,10 @@ export function parseSamlXml(xml: string): ParsedSamlResponse {
     };
   }
 
-  // Parse status
   const statusNode = responseNode["Status"] as Record<string, unknown> | undefined;
   const statusCodeNode = statusNode?.["StatusCode"] as Record<string, unknown> | undefined;
   const statusMessageNode = statusNode?.["StatusMessage"];
 
-  // Assertions inside the response (usually one, but can be multiple)
   const assertionRaw = responseNode["Assertion"];
   const assertionNodes: Record<string, unknown>[] = Array.isArray(assertionRaw)
     ? assertionRaw

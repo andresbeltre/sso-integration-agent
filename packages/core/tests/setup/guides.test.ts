@@ -10,47 +10,43 @@ function hostOk(url: string): boolean {
 }
 
 describe("setup guide invariants", () => {
-  it("has one guide per idp and protocol", () => {
-    const ids = SETUP_GUIDES.map((g) => g.id);
-    expect(new Set(ids).size).toBe(ids.length);
-    for (const g of SETUP_GUIDES) expect(g.id).toBe(`${g.idp}-${g.protocol}`);
+  it("covers every IdP, protocol and phase, from official sources", () => {
+    // covers every IdP, protocol and phase with valid placeholders
+    // has one guide per idp and protocol
+    {
+      const ids = SETUP_GUIDES.map((g) => g.id);
+      expect(new Set(ids).size).toBe(ids.length);
+      for (const g of SETUP_GUIDES) expect(g.id).toBe(`${g.idp}-${g.protocol}`);
+    }
+    // uses only known placeholders, balanced optional segments, and every required field
+    for (const g of SETUP_GUIDES) {
+      for (const text of g.steps.flatMap((s) => [s.action, s.menuPath ?? ""])) {
+        for (const m of text.matchAll(/\{\{(\w+)\}\}/g)) expect.soft(FIELDS, `${g.id}: ${text}`).toContain(m[1]);
+        expect.soft(text.split("[[").length, `${g.id}: ${text}`).toBe(text.split("]]").length);
+      }
+      const all = g.steps.map((s) => `${s.action} ${s.menuPath ?? ""}`).join(" ");
+      for (const f of g.requires) expect.soft(all, `${g.id}: ${f}`).toContain(`{{${f}}}`);
+    }
+    // covers create, configure, assign, handoff and test, and hands over at least two values
+    for (const g of SETUP_GUIDES) {
+      const phases = new Set<string>(g.steps.map((s) => s.phase));
+      for (const p of ["create", "configure", "assign", "handoff", "test"]) expect.soft(phases.has(p), `${g.id}: ${p}`).toBe(true);
+      expect.soft(g.handoff.length, g.id).toBeGreaterThanOrEqual(2);
+    }
+    // cites official sources and explains unconfirmed paths
+    // cites official vendor pages only and labels its verification level
+    for (const g of SETUP_GUIDES) {
+      const urls = [g, ...g.steps, ...g.rules].flatMap((x) => (x.sourceUrl ? [x.sourceUrl] : []));
+      expect.soft(g.sourceUrl, g.id).toBeTruthy();
+      for (const u of [...urls, ...(g.extraSourceUrls ?? [])]) expect.soft(hostOk(u), `${g.id}: ${u}`).toBe(true);
+      expect.soft(g.verification, g.id).toMatch(/^(vendor-docs|live-tenant)$/);
+    }
+    // explains every unconfirmed menu path
+    for (const g of SETUP_GUIDES) {
+      for (const s of g.steps) {
+        if (!s.pathConfirmed) expect.soft(s.note?.trim().length ?? 0, `${g.id}: ${s.action}`).toBeGreaterThan(0);
+        if (!s.menuPath) expect.soft(s.pathConfirmed, `${g.id}: ${s.action}`).toBe(true);
+      }
+    }
   });
-  for (const g of SETUP_GUIDES) {
-    describe(g.id, () => {
-      it("cites official vendor pages only", () => {
-        expect(hostOk(g.sourceUrl), g.sourceUrl).toBe(true);
-        for (const u of g.extraSourceUrls ?? []) expect(hostOk(u), u).toBe(true);
-        for (const s of g.steps) if (s.sourceUrl) expect(hostOk(s.sourceUrl), s.sourceUrl).toBe(true);
-        for (const r of g.rules) if (r.sourceUrl) expect(hostOk(r.sourceUrl), r.sourceUrl).toBe(true);
-      });
-      it("labels its verification level", () => {
-        expect(g.verification).toMatch(/^(vendor-docs|live-tenant)$/);
-      });
-      it("explains every unconfirmed menu path", () => {
-        for (const s of g.steps) {
-          if (!s.pathConfirmed) expect(s.note?.trim().length ?? 0).toBeGreaterThan(0);
-          if (!s.menuPath) expect(s.pathConfirmed).toBe(true);
-        }
-      });
-      it("uses only known placeholders, with balanced optional segments", () => {
-        for (const s of g.steps) {
-          for (const text of [s.action, s.menuPath ?? ""]) {
-            for (const m of text.matchAll(/\{\{(\w+)\}\}/g)) expect(FIELDS).toContain(m[1]);
-            expect(text.split("[[").length).toBe(text.split("]]").length);
-          }
-        }
-      });
-      it("uses every required field in some step", () => {
-        const text = g.steps.map((s) => `${s.action} ${s.menuPath ?? ""}`).join(" ");
-        for (const f of g.requires) expect(text, f).toContain(`{{${f}}}`);
-      });
-      it("covers create, configure, assign, handoff and test", () => {
-        const phases = new Set(g.steps.map((s) => s.phase));
-        for (const p of ["create", "configure", "assign", "handoff", "test"]) expect(phases.has(p as never), p).toBe(true);
-      });
-      it("hands over at least the IdP identifier and one more value", () => {
-        expect(g.handoff.length).toBeGreaterThanOrEqual(2);
-      });
-    });
-  }
 });

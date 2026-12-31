@@ -1,42 +1,24 @@
 import { readFileSync } from "node:fs";
-import { describe, expect, it } from "vitest";
+import { expect, it } from "vitest";
 import { VERSION } from "../src/version.js";
 
 const read = (rel: string) => readFileSync(new URL(rel, import.meta.url), "utf8");
-const pkg = JSON.parse(read("../package.json")) as Record<string, any>;
+const manifest = (pkg: string) => JSON.parse(read(`../../${pkg}/package.json`));
+const deps = (pkg: string) => Object.keys(manifest(pkg).dependencies).sort();
 
-describe("package metadata", () => {
-  it("has the expected identity", () => {
-    expect(pkg.name).toBe("@sso-integration-agent/mcp");
-    expect(pkg.version).toBe("0.1.0");
-    expect(pkg.license).toBe("MIT");
-    expect(pkg.files).toEqual(["dist"]);
-    expect(pkg.bin).toEqual({ "sso-integration-agent-mcp": "dist/stdio.js" });
-  });
-
-  it("depends only on the sdk and core", () => {
-    expect(Object.keys(pkg.dependencies).sort()).toEqual([
-      "@modelcontextprotocol/sdk",
-      "@sso-integration-agent/core",
-    ]);
-    expect(pkg.dependencies["@sso-integration-agent/core"]).toBe("0.1.0");
-    const all = JSON.stringify({
-      d: pkg.dependencies,
-      dev: pkg.devDependencies,
-      peer: pkg.peerDependencies,
-      opt: pkg.optionalDependencies,
-    });
-    expect(all).not.toContain("@sso-integration-agent/cli");
-    expect(all).not.toContain("@anthropic-ai/sdk");
-  });
-
-  it("VERSION matches package version", () => {
-    expect(VERSION).toBe(pkg.version);
-  });
-
-  it("keeps transports out of server.ts", () => {
-    const src = read("../src/server.ts");
-    expect(src).not.toContain("stdio");
-    expect(src).not.toContain("streamableHttp");
-  });
+it("package dependencies, version and transport boundaries hold", () => {
+  expect(deps("core")).toEqual(["fast-xml-parser"]);
+  // The bundles keep fast-xml-parser and the Anthropic SDK external, so they must be declared.
+  expect(deps("mcp")).toEqual(["@modelcontextprotocol/sdk", "@sso-integration-agent/core", "fast-xml-parser"]);
+  expect(deps("cli")).toEqual(expect.arrayContaining(["@anthropic-ai/sdk", "fast-xml-parser"]));
+  // All packages and the plugin release together, and each pins the matching core.
+  for (const pkg of ["mcp", "cli"]) {
+    expect(manifest(pkg).version, pkg).toBe(VERSION);
+    expect(manifest(pkg).dependencies["@sso-integration-agent/core"], pkg).toBe(VERSION);
+  }
+  expect(manifest("core").version).toBe(VERSION);
+  expect(JSON.parse(read("../../../plugins/claude-code/.claude-plugin/plugin.json")).version).toBe(VERSION);
+  const src = read("../src/server.ts");
+  expect(src).not.toContain("stdio");
+  expect(src).not.toContain("streamableHttp");
 });

@@ -18,22 +18,26 @@ beforeAll(() => {
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
 describe("readHarFile", () => {
-  it("reads a 12 MB HAR that load_artifact refuses, without storing it", async () => {
-    const s = mk();
-    const text = await s.readHarFile(join(dir, "big.har"));
-    expect(text.length).toBeGreaterThan(12 * 1024 * 1024);
-    expect(s.store.size).toBe(0);
-    await expect(s.loadFile(join(dir, "big.har"))).rejects.toThrow(/limit is 10 MB/);
-  });
-
-  it("refuses HARs over 100 MB and relative paths", async () => {
-    const s = mk();
-    await expect(s.readHarFile(join(dir, "huge.har"))).rejects.toThrow(/limit is 100 MB/);
-    await expect(s.readHarFile("relative.har")).rejects.toThrow(/only absolute paths/);
-  });
-
-  it("applies SSO_INTEGRATION_AGENT_ALLOWED_DIRS", async () => {
-    const s = createSession({ allowedRoots: null, env: { SSO_INTEGRATION_AGENT_ALLOWED_DIRS: "/nonexistent-dir" } });
-    await expect(s.readHarFile(join(dir, "big.har"))).rejects.toThrow(/outside SSO_INTEGRATION_AGENT_ALLOWED_DIRS/);
+  it("reads large HARs without storing them, within the path rules", async () => {
+    // reads a 12 MB HAR that load_artifact refuses, without storing it
+    {
+      const s = mk();
+      const text = await s.readHarFile(join(dir, "big.har"));
+      expect(text.length).toBeGreaterThan(12 * 1024 * 1024);
+      expect(s.store.size).toBe(0);
+      await expect(s.loadFile(join(dir, "big.har"))).rejects.toThrow(/limit is 10 MB/);
+    }
+    // refuses HARs that are too big, relative or outside the allowed dirs
+    // refuses HARs over 100 MB and relative paths
+    {
+      const s = mk();
+      await expect(s.readHarFile(join(dir, "huge.har"))).rejects.toThrow(/limit is 100 MB/);
+      await expect(s.readHarFile("relative.har")).rejects.toThrow(/only absolute paths/);
+    }
+    // applies SSO_INTEGRATION_AGENT_ALLOWED_DIRS
+    {
+      const s = createSession({ allowedRoots: null, env: { SSO_INTEGRATION_AGENT_ALLOWED_DIRS: "/nonexistent-dir" } });
+      await expect(s.readHarFile(join(dir, "big.har"))).rejects.toThrow(/outside SSO_INTEGRATION_AGENT_ALLOWED_DIRS/);
+    }
   });
 });

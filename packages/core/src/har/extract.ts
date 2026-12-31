@@ -26,7 +26,6 @@ export interface HarItem {
   kind: HarItemKind;
   source: HarSource;
   entryIndex: number;
-  /** HAR startedDateTime of the entry. */
   timestamp?: string;
   method?: string;
   /** Raw URL where the item was found (local only; show it through maskHarUrl). */
@@ -36,13 +35,10 @@ export interface HarItem {
   idp?: VendorIdp;
   /** Decoded SAML XML, a JWT, or an OAuth error code. Absent for credentials that are never stored. */
   raw?: string;
-  /** For tokens: whether the value is a JWT. */
   jwt?: boolean;
-  /** For SAML values that were present but could not be decoded. */
   decodeFailed?: boolean;
   /** For OAuth errors: the free-text description (local only; never returned by the tool). */
   errorDescription?: string;
-  /** Catalog error codes found (in an error description or an IdP error page). */
   codes?: string[];
   /** For OAuth errors: the authorize request asked for no user interaction (prompt=none). */
   silent?: boolean;
@@ -62,7 +58,6 @@ export class HarParseError extends Error {
   }
 }
 
-/** Per decoded SAML message. */
 const MAX_SAML_BYTES = 1024 * 1024;
 /** Across all decoded values kept from one HAR. */
 const MAX_TOTAL_RAW_BYTES = 50 * 1024 * 1024;
@@ -83,7 +78,6 @@ const KEEP_PARAMS: ReadonlySet<string> = new Set([
   "wa",
   "wtrealm",
 ]);
-/** Kept, but masked recursively as URLs. */
 const URL_PARAMS: ReadonlySet<string> = new Set(["redirect_uri", "post_logout_redirect_uri"]);
 /** Parameters that only appear in OAuth/OIDC responses or requests. */
 const OAUTH_CONTEXT_PARAMS = ["state", "session_state", "iss", "token_type", "expires_in", "grant_type"];
@@ -249,7 +243,6 @@ export function decodeSamlParam(value: string): string | null {
     const inflated = inflateRawSync(bytes, { maxOutputLength: MAX_SAML_BYTES }).toString("utf-8");
     if (inflated.trimStart().startsWith("<")) return inflated;
   } catch {
-    // not DEFLATE, or larger than MAX_SAML_BYTES
   }
   return null;
 }
@@ -326,7 +319,9 @@ export function extractFromHarText(text: string): HarExtraction {
   const silentCallbacks = new Set<string>();
   for (const entry of entries) {
     if (!isObj(entry) || !isObj(entry["request"])) continue;
-    const u = parseUrl(str(entry["request"]["url"]) ?? "");
+    const requestUrl = str(entry["request"]["url"]) ?? "";
+    if (!/redirect_uri|[%\t\n\r]/.test(requestUrl)) continue;
+    const u = parseUrl(requestUrl);
     const redirect = u?.searchParams.get("redirect_uri");
     const target = redirect ? parseUrl(redirect) : null;
     if (!u || !target) continue;
@@ -387,7 +382,7 @@ export function extractFromHarText(text: string): HarExtraction {
     for (const set of sets) {
       const p = set.params;
       const setUrl = parseUrl(set.url);
-      const setIdp = idpOf(set.url);
+      const setIdp = set.url === url ? entryIdp : idpOf(set.url);
       const callback = setUrl !== null && callbacks.has(endpointOf(setUrl));
       // OAuth values count only where an OAuth flow is plausible.
       const oauthContext =

@@ -18,7 +18,7 @@ import { startServer } from "./server.mjs";
 const require = createRequire(import.meta.url);
 const { chromium } = require("playwright");
 const here = dirname(fileURLToPath(import.meta.url));
-const CLI = resolve(here, "../../packages/cli/dist/index.js");
+const CLI = resolve(here, "../../packages/cli/dist/bin/index.js");
 
 /** Fill the first visible field matching one of the selectors. */
 async function fillFirst(page, selectors, value) {

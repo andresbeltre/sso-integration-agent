@@ -1,19 +1,21 @@
 #!/usr/bin/env node
-import { config } from "dotenv";
-config({ override: true }); // override shell-level empty vars with .env values
-
 import { Command } from "commander";
-import chalk from "chalk";
-import { runAudit, type AuditOptions } from "./cli.js";
-import { printProgress, clearProgress } from "./output/formatter.js";
-import { runPlan, runVerify } from "./setup-commands.js";
+import type { AuditOptions } from "./cli.js";
+
+// Commands import their own code, so plan, verify and --help never load the Anthropic SDK.
 
 const program = new Command();
+
+/** Run before importing command code: .env can set the allowed folders, the model and colours. */
+async function loadEnv(): Promise<void> {
+  // The default export: named exports of a CommonJS package are lost in the bundle.
+  (await import("dotenv")).default.config({ override: true });
+}
 
 program
   .name("sso-integration-agent")
   .description("Set up SSO integrations and diagnose them when they break (SAML, OIDC)")
-  .version("0.1.0");
+  .version("0.1.1");
 
 program
   .command("audit")
@@ -33,13 +35,16 @@ program
   .option("--no-mask",             "Send personal values to Claude unmasked (masking is on by default)")
   .option("--json",                "Output raw JSON report instead of formatted text")
   .action(async (options: AuditOptions) => {
-    // ── API key check ────────────────────────────────────────────────────
+    await loadEnv();
+    const { default: chalk } = await import("chalk");
     if (!process.env["ANTHROPIC_API_KEY"]) {
       console.error(chalk.red("Error: ANTHROPIC_API_KEY is not set."));
       console.error(chalk.dim("Copy .env.example to .env and add your key."));
       process.exit(1);
     }
 
+    const { runAudit } = await import("./cli.js");
+    const { printProgress, clearProgress } = await import("./output/formatter.js");
     const code = await runAudit(options, {
       out: (s) => {
         clearProgress();
@@ -100,6 +105,8 @@ program
   .option("--app-type <type>",         "OIDC: web, spa or native (default web)")
   .option("--json",                    "Output the plan as JSON")
   .action(async (options) => {
+    await loadEnv();
+    const { runPlan } = await import("./setup-commands.js");
     process.exitCode = await runPlan(options, setupIO);
   });
 
@@ -123,10 +130,12 @@ program
   .option("--issuer <url>",                "OIDC: the issuer the app is configured with")
   .option("--json",                        "Output the result as JSON")
   .action(async (options) => {
+    await loadEnv();
+    const { runVerify } = await import("./setup-commands.js");
     process.exitCode = await runVerify(options, setupIO);
   });
 
 program.parseAsync(process.argv).catch((err) => {
-  console.error(chalk.red("Fatal:"), err instanceof Error ? err.message : String(err));
+  console.error("Fatal:", err instanceof Error ? err.message : String(err));
   process.exit(1);
 });

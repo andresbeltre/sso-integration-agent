@@ -23,19 +23,13 @@ if (envEffort && EFFORT !== envEffort) {
 /** Stop reasons where output was cut off, so tool inputs in the turn may be truncated. */
 const CUT_OFF_STOP_REASONS: ReadonlySet<string> = new Set(["max_tokens", "model_context_window_exceeded"]);
 
-/**
- * BetaMessageStream rejects with a plain AnthropicError (not an APIError) when the
- * model's streamed tool input isn't valid JSON. That is worth one retry; API errors
- * already get the SDK's own retries, so they're rethrown.
- */
+/** The stream rejects with a plain AnthropicError when tool input isn't valid JSON; the SDK already retries API errors. */
 function isToolJsonParseError(err: unknown): boolean {
   return err instanceof Anthropic.AnthropicError && !(err instanceof Anthropic.APIError);
 }
 
 // Thinking counts toward max_tokens, so leave room for it as well as the report.
 const MAX_TOKENS = 64000;
-
-// ── Callbacks for live CLI progress ──────────────────────────────────────────
 
 export interface AgentCallbacks {
   onToolCall?: (name: string) => void;
@@ -53,8 +47,6 @@ export interface AgentClient {
     };
   };
 }
-
-// ── Main agent loop ───────────────────────────────────────────────────────────
 
 export async function runAgent(
   input: AgentInput,
@@ -76,7 +68,6 @@ export async function runAgent(
     state.iterations++;
     callbacks.onIteration?.(state.iterations);
 
-    // ── Call Claude ────────────────────────────────────────────────────────
     // Streamed so long thinking + large tool inputs don't hit HTTP timeouts.
     // Server-side fallbacks re-run the request on another model if a safety
     // classifier declines it (SSO/security material can trip the cyber filter).
@@ -103,7 +94,6 @@ export async function runAgent(
       response = await callClaude(); // one retry; a second failure propagates
     }
 
-    // Emit reasoning summaries and any interim text
     for (const block of response.content) {
       if (block.type === "thinking" && block.thinking.trim()) {
         callbacks.onThinking?.(block.thinking.trim());
@@ -127,9 +117,6 @@ export async function runAgent(
       break;
     }
 
-    // Add the assistant turn to history. Without a fallback block it is sent back
-    // unmodified (thinking included); after a fallback, the declined model's
-    // thinking and tool calls are left out (see contentForResend).
     const content = contentForResend(response.content);
     state.messages.push({ role: "assistant", content });
 
@@ -139,27 +126,21 @@ export async function runAgent(
       break;
     }
 
-    // Extract tool_use blocks from the content being sent back, so every
-    // tool_result pairs with a tool_use in history.
+    // Taken from the content being sent back, so every tool_result has its tool_use.
     const toolUseBlocks = content.filter(
       (b): b is Anthropic.Beta.BetaToolUseBlock => b.type === "tool_use"
     );
 
-    // No tools called → agent finished its reasoning
     if (toolUseBlocks.length === 0) break;
 
-    // ── Execute all tools in parallel ──────────────────────────────────────
     const executions = await Promise.all(
       toolUseBlocks.map(async (block) => {
         callbacks.onToolCall?.(block.name);
 
-        // executeTool validates the input against the tool's schema first, runs
-        // on this run's session (artifact ids resolve there) and masks results.
         const result = await executeTool(block.name, block.input, { session });
 
         callbacks.onToolResult?.(block.name, result.success);
 
-        // Record in state
         const tc: ToolCall = {
           name: block.name,
           input: block.input as Record<string, unknown>,
@@ -168,7 +149,6 @@ export async function runAgent(
         };
         state.toolCalls.push(tc);
 
-        // Capture report when generate_diagnosis_report is called
         if (block.name === "generate_diagnosis_report" && result.success) {
           const report = result.data as DiagnosisReport;
           report.toolCallsUsed = state.toolCalls.map((c) => c.name);
@@ -179,7 +159,6 @@ export async function runAgent(
       })
     );
 
-    // ── Return tool results to Claude ──────────────────────────────────────
     state.messages.push({
       role: "user",
       content: executions.map(({ block, result }) => ({
@@ -192,11 +171,9 @@ export async function runAgent(
       })),
     });
 
-    // Stop as soon as the report is generated
     if (state.report !== null) break;
   }
 
-  // ── Fallback if agent never called generate_diagnosis_report ─────────────
   if (!state.report) {
     state.report = {
       summary: cutOff

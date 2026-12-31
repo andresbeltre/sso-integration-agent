@@ -131,10 +131,6 @@ Always specify WHERE to make the change (which admin console, which menu path) w
 - If a step is marked unconfirmed, say so.
 `;
 
-/**
- * How to use plan_integration and verify_integration. Appended to the MCP
- * server's instructions and embedded in the sso-setup skill.
- */
 export const SETUP_METHOD = `\
 ## SETTING UP A NEW INTEGRATION (plan_integration, verify_integration)
 

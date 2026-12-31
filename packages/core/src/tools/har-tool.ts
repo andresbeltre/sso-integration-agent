@@ -1,17 +1,16 @@
-import { XMLParser } from "fast-xml-parser";
 import { ArtifactLoadError } from "../artifacts/files.js";
 import type { AuditSession } from "../session.js";
 import type { StoredArtifact } from "../artifacts/store.js";
 import { extractFromHarText, maskHarUrl, HarParseError, type HarItem } from "../har/extract.js";
 import { looksLikeHar } from "../har/detect.js";
 import { summarizeArtifact } from "./summaries.js";
+import { xmlParser } from "../parsers/xml.js";
 import type { ToolModule } from "./context.js";
 import type { ToolResult } from "./types.js";
 
 export const HAR_DROPPED_NOTE =
   "Cookies, Authorization and all other headers, requests unrelated to sign-in, and response bodies were dropped on this machine. Authorization codes, opaque and refresh tokens, code verifiers and client secrets are never stored or shown.";
 
-/** What to capture when a HAR holds no sign-in traffic. Generic: no browser menu paths. */
 export const HAR_CAPTURE_TIPS: readonly string[] = [
   "Open the browser's developer tools on the Network tab before starting the sign-in, and turn on the option that keeps the log across page loads (Chrome and Edge: Preserve log; Firefox: Persist Logs).",
   "Start signed out (a private window works) and reproduce the whole sign-in from the application's login page until the error appears.",
@@ -37,14 +36,7 @@ const NEEDS_ARTIFACT: ReadonlySet<HarItem["kind"]> = new Set([
 ]);
 const NOT_STORED_HINT = "Present in the HAR but not stored (opaque or undecodable value); no other tool can read it.";
 
-const xmlParser = new XMLParser({
-  ignoreAttributes: false,
-  attributeNamePrefix: "@_",
-  removeNSPrefix: true,
-  parseAttributeValue: false,
-  trimValues: true,
-  processEntities: true,
-});
+const parseXml = xmlParser();
 
 type Obj = Record<string, unknown>;
 const asObj = (v: unknown): Obj | undefined =>
@@ -59,7 +51,7 @@ const textOf = (v: unknown): string | undefined => {
 export function summarizeAuthnRequest(xml: string): Record<string, unknown> {
   let doc: Obj | undefined;
   try {
-    doc = asObj(xmlParser.parse(xml));
+    doc = asObj(parseXml(xml));
   } catch {
     doc = undefined;
   }

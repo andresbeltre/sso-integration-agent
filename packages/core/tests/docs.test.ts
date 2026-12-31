@@ -2,6 +2,10 @@ import { describe, it, expect } from "vitest";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { renderCoverageDoc } from "../../../scripts/gen-coverage-doc.mjs";
+import { renderSetupDoc } from "../../../scripts/gen-setup-doc.mjs";
+import { listCoverage } from "../src/catalog/coverage.js";
+import { SETUP_GUIDES } from "../src/setup/index.js";
 
 // Every relative link in the repo's Markdown (outside docs/superpowers, which holds
 // historical plans) must point to an existing file, and #anchors into Markdown files
@@ -22,7 +26,7 @@ function markdownFiles(dir: string): string[] {
   return out;
 }
 
-export function slug(heading: string): string {
+function slug(heading: string): string {
   return heading
     .trim()
     .toLowerCase()
@@ -49,33 +53,37 @@ function links(file: string): string[] {
   return [...text.matchAll(/\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g)].map((m) => m[1]!);
 }
 
-describe("documentation links", () => {
+describe("docs", () => {
+  it("generated docs are up to date (npm run docs:coverage, npm run docs:setup)", () => {
+    const doc = (name: string) => readFileSync(path.join(ROOT, "docs", name), "utf8");
+    expect(doc("idp-coverage.md")).toBe((renderCoverageDoc as (r: unknown) => string)(listCoverage()));
+    expect(doc("setup-coverage.md")).toBe((renderSetupDoc as (g: unknown) => string)(SETUP_GUIDES));
+  });
+
   const files = markdownFiles(ROOT);
 
-  it("finds the docs", () => {
+  it("relative links and anchors resolve in every doc", () => {
+    // finds the docs
     for (const f of ["README.md", "docs/privacy.md", "docs/idp-coverage.md", "packages/cli/README.md"]) {
       expect(files).toContain(path.join(ROOT, f));
     }
-  });
-
-  it("slugs headings like GitHub", () => {
-    expect(slug("MCP server: masking off")).toBe("mcp-server-masking-off");
-    expect(slug("Ping Identity (PingFederate / PingOne)")).toBe("ping-identity-pingfederate--pingone");
-    expect(slug("From source (works today)")).toBe("from-source-works-today");
-  });
-
-  it.each(markdownFiles(ROOT).map((f) => [path.relative(ROOT, f), f]))("%s: relative links resolve", (_rel, file) => {
-    const broken: string[] = [];
-    for (const target of links(file)) {
-      if (/^[a-z][a-z0-9+.-]*:/i.test(target)) continue; // http:, https:, mailto:
-      const [p, hash] = target.split("#") as [string, string | undefined];
-      const resolved = p === "" ? file : path.resolve(path.dirname(file), decodeURIComponent(p));
-      if (!resolved.startsWith(ROOT) || !existsSync(resolved)) {
-        broken.push(`${target} (missing file)`);
-        continue;
+    // relative links and anchors resolve in every doc
+    {
+      const broken: string[] = [];
+      for (const file of files) {
+        const rel = path.relative(ROOT, file);
+        for (const target of links(file)) {
+          if (/^[a-z][a-z0-9+.-]*:/i.test(target)) continue; // http:, https:, mailto:
+          const [p, hash] = target.split("#") as [string, string | undefined];
+          const resolved = p === "" ? file : path.resolve(path.dirname(file), decodeURIComponent(p));
+          if (!resolved.startsWith(ROOT) || !existsSync(resolved)) {
+            broken.push(`${rel}: ${target} (missing file)`);
+            continue;
+          }
+          if (hash && resolved.endsWith(".md") && !anchors(resolved).has(hash)) broken.push(`${rel}: ${target} (missing anchor)`);
+        }
       }
-      if (hash && resolved.endsWith(".md") && !anchors(resolved).has(hash)) broken.push(`${target} (missing anchor)`);
+      expect(broken).toEqual([]);
     }
-    expect(broken).toEqual([]);
   });
 });

@@ -40,7 +40,7 @@ cd sso-integration-agent
 npm install
 npm run build
 npm run check:mcp   # should print: MCP ROUNDTRIP OK (<n> tools)
-codex mcp add sso-integration-agent -- node "$PWD/packages/mcp/dist/stdio.js"
+codex mcp add sso-integration-agent -- node "$PWD/packages/mcp/dist/bin/stdio.js"
 ```
 
 Or in `config.toml`:
@@ -48,7 +48,7 @@ Or in `config.toml`:
 ```toml
 [mcp_servers.sso-integration-agent]
 command = "node"
-args = ["/Users/you/sso-integration-agent/packages/mcp/dist/stdio.js"]
+args = ["/Users/you/sso-integration-agent/packages/mcp/dist/bin/stdio.js"]
 ```
 
 ## Which files it can read

@@ -4,9 +4,9 @@
 
 Requires Node.js 20 or later.
 
-## Option A: the plugin (server + `sso-audit` skill)
+## Option A: the plugin (server + two skills)
 
-The plugin adds the MCP server and a skill that carries the audit workflow. In a Claude Code session:
+The plugin adds the MCP server and two skills: `sso-setup` (plan and verify a new integration) and `sso-audit` (diagnose a broken sign-in). In a Claude Code session:
 
 ```
 /plugin marketplace add andresbeltre/sso-integration-agent
@@ -59,7 +59,7 @@ cd sso-integration-agent
 npm install
 npm run build
 npm run check:mcp   # should print: MCP ROUNDTRIP OK (<n> tools)
-claude mcp add --transport stdio --scope user sso-integration-agent -- node "$PWD/packages/mcp/dist/stdio.js"
+claude mcp add --transport stdio --scope user sso-integration-agent -- node "$PWD/packages/mcp/dist/bin/stdio.js"
 ```
 
 The plugin always runs the published package with `npx`, so to run from source use this `claude mcp add` command instead of Option A.
@@ -81,7 +81,7 @@ A quick check without files: ask "What does AADSTS50105 mean? Use sso-integratio
 
 ## Troubleshooting
 
-- **`Failed to connect`:** run the command by hand (`npx -y @sso-integration-agent/mcp`, or `node /abs/path/packages/mcp/dist/stdio.js`); it should wait silently for input (press Ctrl+C).
+- **`Failed to connect`:** run the command by hand (`npx -y @sso-integration-agent/mcp`, or `node /abs/path/packages/mcp/dist/bin/stdio.js`); it should wait silently for input (press Ctrl+C).
 - **Slow first start with `npx`:** raise the startup timeout, for example `MCP_TIMEOUT=10000 claude`.
 - **"the client shared no folders (MCP roots)" or "outside the folders the client shared":** the file is outside the folder Claude Code was started in; use `/add-dir`.
 - **"only absolute paths are accepted":** ask Claude to use the full path.

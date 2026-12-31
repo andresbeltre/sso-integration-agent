@@ -225,37 +225,43 @@ describe("privacy leak test", () => {
     expect(all).toContain("http://schemas.xmlsoap.org/claims/groups");
   });
 
-  it("masking off: HAR credentials, unrelated requests and bodies still never appear", async () => {
-    const session = createSession({ mask: false, allowedRoots: null, env: {} });
-    for (const file of HAR_FILES) {
-      const r = await executeTool("extract_from_har", { path: file }, { session });
-      expect(r.success).toBe(true);
-      const json = JSON.stringify(r);
-      for (const s of [...HAR_CREDENTIALS, ...HAR_URL_ONLY]) {
-        if (json.includes(s)) throw new Error(`${file} leaked ${s} with masking off`);
+  it("secrets stay out with masking off; unmask restores local values", async () => {
+    // masking off: HAR credentials, unrelated requests and bodies still never appear
+    {
+      const session = createSession({ mask: false, allowedRoots: null, env: {} });
+      for (const file of HAR_FILES) {
+        const r = await executeTool("extract_from_har", { path: file }, { session });
+        expect(r.success).toBe(true);
+        const json = JSON.stringify(r);
+        for (const s of [...HAR_CREDENTIALS, ...HAR_URL_ONLY]) {
+          if (json.includes(s)) throw new Error(`${file} leaked ${s} with masking off`);
+        }
       }
     }
-  });
-
-  it("masking off still removes signature values and session indexes", async () => {
-    const session = createSession({ mask: false, allowedRoots: null, env: {} });
-    const xml = `<samlp:Response xmlns:samlp="urn:oasis:names:tc:SAML:2.0:protocol" xmlns:saml="urn:oasis:names:tc:SAML:2.0:assertion" xmlns:ds="http://www.w3.org/2000/09/xmldsig#"><ds:Signature><ds:SignatureValue>SigValueXYZ987</ds:SignatureValue></ds:Signature><saml:Assertion><saml:AuthnStatement SessionIndex="_sessidx_SECRET42"/></saml:Assertion></samlp:Response>`;
-    const r = await executeTool(
-      "decode_saml_assertion",
-      { base64: Buffer.from(xml).toString("base64") },
-      { session },
-    );
-    expect(r.success).toBe(true);
-    const json = JSON.stringify(r);
-    expect(json).not.toContain("SigValueXYZ987");
-    expect(json).not.toContain("_sessidx_SECRET42");
-  });
-
-  it("unmask restores local values", async () => {
-    const session = createSession({ allowedRoots: null, env: {} });
-    const r = await executeTool("parse_saml_response", { path: FIXTURE }, { session });
-    const local = session.unmask(JSON.stringify(r));
-    expect(local).toContain("jane.doe@contoso.com");
-    expect(local).toContain("Finance-Admins");
+    // signature values and session indexes are removed with masking on or off
+    {
+      const xml = `<samlp:Response xmlns:samlp="urn:oasis:names:tc:SAML:2.0:protocol" xmlns:saml="urn:oasis:names:tc:SAML:2.0:assertion" xmlns:ds="http://www.w3.org/2000/09/xmldsig#"><ds:Signature><ds:SignatureValue>SigValueXYZ987</ds:SignatureValue></ds:Signature><saml:Assertion><saml:AuthnStatement SessionIndex="_sessidx_SECRET42"/></saml:Assertion></samlp:Response>`;
+      for (const mask of [true, false]) {
+      const session = createSession({ mask, allowedRoots: null, env: {} });
+      const r = await executeTool(
+        "decode_saml_assertion",
+        { base64: Buffer.from(xml).toString("base64") },
+        { session },
+      );
+      expect(r.success).toBe(true);
+      const json = JSON.stringify(r);
+      expect(json).not.toContain("SigValueXYZ987");
+      expect(json).not.toContain("_sessidx_SECRET42");
+      expect(json).toContain("[removed]");
+      }
+    }
+    // unmask restores local values
+    {
+      const session = createSession({ allowedRoots: null, env: {} });
+      const r = await executeTool("parse_saml_response", { path: FIXTURE }, { session });
+      const local = session.unmask(JSON.stringify(r));
+      expect(local).toContain("jane.doe@contoso.com");
+      expect(local).toContain("Finance-Admins");
+    }
   });
 });

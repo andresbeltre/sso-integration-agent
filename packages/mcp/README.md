@@ -6,7 +6,7 @@
 
 Requires Node.js 20 or later.
 
-After the package is published, every app runs the same command:
+Every app runs the same command:
 
 ```
 npx -y @sso-integration-agent/mcp
@@ -52,7 +52,7 @@ Then point your app at Node and the built entry point, using absolute paths:
   "mcpServers": {
     "sso-integration-agent": {
       "command": "node",
-      "args": ["/absolute/path/to/sso-integration-agent/packages/mcp/dist/stdio.js"]
+      "args": ["/absolute/path/to/sso-integration-agent/packages/mcp/dist/bin/stdio.js"]
     }
   }
 }
@@ -64,7 +64,7 @@ Run `npm run build` again after pulling changes. To check that the server starts
 npm run check:mcp
 ```
 
-It builds, starts `node packages/mcp/dist/stdio.js`, completes the MCP handshake, lists the tools, calls one, and prints `MCP ROUNDTRIP OK (<n> tools)`. It exits non-zero on failure.
+It builds, starts `node packages/mcp/dist/bin/stdio.js`, completes the MCP handshake, lists the tools, calls one, and prints `MCP ROUNDTRIP OK (<n> tools)`. It exits non-zero on failure.
 
 ## Configure
 
@@ -114,7 +114,7 @@ Exports: `createServer(options?: { session?: AuditSession })`, `SERVER_NAME` (`"
 
 ## Dependencies
 
-`@sso-integration-agent/core` and `@modelcontextprotocol/sdk` ^1.32 (both MIT).
+`@sso-integration-agent/core`, `@modelcontextprotocol/sdk` ^1.32 and `fast-xml-parser` (all MIT). The server command is bundled, except for `fast-xml-parser`; the licences of the bundled libraries are in `dist/bin/THIRD_PARTY_LICENSES.txt`.
 
 ## License
 

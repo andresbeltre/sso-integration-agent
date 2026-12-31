@@ -24,7 +24,6 @@ export function createServer(options: ServerOptions = {}): Server {
     { capabilities: { tools: {}, prompts: {} }, instructions: `${AUDIT_METHOD}\n${SETUP_METHOD}` },
   );
 
-  // ── MCP roots ─────────────────────────────────────────────────────────────
   // A client that supports roots gets no file access until its roots list
   // arrives (fail closed); a client without roots support keeps null (no
   // roots restriction). The latest roots/list response wins.
