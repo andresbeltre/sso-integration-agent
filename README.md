@@ -21,6 +21,31 @@ It runs locally in two ways: as an **MCP server** inside the AI app you already 
 >
 > Then point your AI app at `node /absolute/path/to/sso-integration-agent/packages/mcp/dist/bin/stdio.js` (each [install page](#install-the-mcp-server) has the exact config), or run the CLI with `node packages/cli/dist/bin/index.js plan ...`.
 
+## Quick start
+
+You need [Node.js](https://nodejs.org) 20 or later.
+
+**In your AI app** (no API key). For Claude Code, run this in a terminal:
+
+```bash
+claude mcp add --transport stdio --scope user sso-integration-agent -- npx -y @sso-integration-agent/mcp
+```
+
+For another app, see [Install the MCP server](#install-the-mcp-server). Then start a new session and ask, for example:
+
+> Plan a SAML setup in Okta for an app called Payroll. Its entity ID is https://payroll.example.com and its ACS URL is https://payroll.example.com/saml/acs. Use sso-integration-agent.
+
+> A user gets AADSTS50105 when signing in. What's wrong and who fixes it? Use sso-integration-agent.
+
+**From the command line** (offline, no API key), without installing anything first:
+
+```bash
+npx -y @sso-integration-agent/cli plan --idp okta --protocol saml --name Payroll \
+  --entity-id https://payroll.example.com --acs-url https://payroll.example.com/saml/acs --name-id-format email
+```
+
+This prints the steps for the Okta admin and what to hand back to the app. After a test sign-in, check the result with [`verify`](#what-it-does). More commands: [Install the CLI](#install-the-cli).
+
 ## Where it fits in an SSO integration
 
 Every SSO integration goes through the same stages, whichever IdP and app you connect. This is where the agent comes in at each one, and what you give it:
