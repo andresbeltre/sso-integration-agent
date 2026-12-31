@@ -3,7 +3,11 @@ import { createRequire as __createRequire } from "node:module"; const require = 
 var __defProp = Object.defineProperty;
 var __getOwnPropNames = Object.getOwnPropertyNames;
 var __commonJS = (cb, mod) => function __require() {
-  return mod || (0, cb[__getOwnPropNames(cb)[0]])((mod = { exports: {} }).exports, mod), mod.exports;
+  try {
+    return mod || (0, cb[__getOwnPropNames(cb)[0]])((mod = { exports: {} }).exports, mod), mod.exports;
+  } catch (e) {
+    throw mod = 0, e;
+  }
 };
 var __export = (target, all) => {
   for (var name in all)
@@ -12255,7 +12259,7 @@ function removeSignatureValues(xml) {
 function maskSamlXmlText(xml, m) {
   let out = removeSignatureValues(xml);
   out = out.replace(NAME_ID_RE, (_all, open2, attrs, content, close) => `${open2}${maskInner(content, m, (c) => m.identifier(c, xmlAttr(attrs, "Format")))}${close}`);
-  out = out.replace(ATTRIBUTE_RE, (all, open2, attrs, body, close) => {
+  out = out.replace(ATTRIBUTE_RE, (_all, open2, attrs, body, close) => {
     const name = xmlAttr(attrs, "Name") ?? xmlAttr(attrs, "FriendlyName") ?? "";
     const maskedBody = body.replace(ATTRIBUTE_VALUE_RE, (_whole, vOpen, content, vClose) => `${vOpen}${maskInner(content, m, (c) => m.attributeValue(name, c))}${vClose}`);
     return `${open2}${maskedBody}${close}`;

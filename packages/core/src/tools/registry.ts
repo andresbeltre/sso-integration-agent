@@ -13,7 +13,6 @@ import { ARTIFACT_INPUT_PROPERTIES, type ToolHandler, type ToolModule } from "./
 import { getDefaultSession, type AuditSession } from "../session.js";
 import type { ToolResult, ToolDefinition } from "./types.js";
 
-export type { ToolResult, ToolDefinition };
 
 const TOOL_MODULES: ToolModule[] = [
   loadArtifactTool,

@@ -29,7 +29,7 @@ export interface VerificationResult {
 
 export const CERT_WARN_DAYS = 30;
 const DAY_MS = 24 * 60 * 60 * 1000;
-export const MAX_WINDOW_MINUTES = 24 * 60;
+const MAX_WINDOW_MINUTES = 24 * 60;
 
 function sameExceptSlashOrCase(a: string, b: string): boolean {
   const n = (s: string) => s.trim().replace(/\/+$/, "").toLowerCase();

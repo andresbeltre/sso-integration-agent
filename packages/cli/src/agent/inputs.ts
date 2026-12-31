@@ -25,7 +25,7 @@ export interface InputOptions {
   audience?: string;
 }
 
-export type ArtifactRole = "main" | "idp_metadata" | "sp_metadata";
+type ArtifactRole = "main" | "idp_metadata" | "sp_metadata";
 
 export interface PreparedArtifact {
   id: string;
@@ -35,7 +35,7 @@ export interface PreparedArtifact {
   summary: unknown;
 }
 
-export type ImageMediaType = "image/png" | "image/jpeg" | "image/gif" | "image/webp";
+type ImageMediaType = "image/png" | "image/jpeg" | "image/gif" | "image/webp";
 
 export interface PreparedImage {
   mediaType: ImageMediaType;

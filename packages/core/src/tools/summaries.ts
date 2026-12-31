@@ -31,7 +31,7 @@ const CATALOG_KEYS: ReadonlySet<string> = new Set(
  * code or alias, a vendor-format code (AADSTS..., Okta E000..., MSIS...), a SAML 2.0
  * status URN, or a standard OAuth/OIDC error code. Anything else may be a person's name or ID.
  */
-export function isKnownCodeShape(text: string): boolean {
+function isKnownCodeShape(text: string): boolean {
   const t = text.trim();
   if (!t) return false;
   return (

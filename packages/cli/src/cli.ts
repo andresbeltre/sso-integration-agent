@@ -11,7 +11,7 @@ export interface AuditOptions extends InputOptions {
   mask: boolean;
 }
 
-export interface AuditIO {
+interface AuditIO {
   client?: AgentClient;
   out: (s: string) => void;
   err: (s: string) => void;

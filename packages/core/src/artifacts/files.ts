@@ -6,7 +6,7 @@ export const MAX_ARTIFACT_BYTES = 10 * 1024 * 1024;
 /** HAR exports routinely exceed 10 MB; only extract_from_har reads them, and never stores the raw file. */
 export const MAX_HAR_BYTES = 100 * 1024 * 1024;
 
-export interface ReadOptions {
+interface ReadOptions {
   maxBytes?: number;
 }
 

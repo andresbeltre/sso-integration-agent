@@ -30,7 +30,7 @@ function severityBadge(s: Severity): string {
   return SEVERITY_STYLE[s](s);
 }
 
-function issueBlock(issue: DiagnosisIssue, index: number): string {
+function issueBlock(issue: DiagnosisIssue): string {
   const icon = SEVERITY_ICON[issue.severity];
   const badge = severityBadge(issue.severity);
   const system = SYSTEM_STYLE[issue.affectedSystem] ?? chalk.dim(issue.affectedSystem);
@@ -97,9 +97,7 @@ export function formatReport(report: DiagnosisReport, iterations: number): strin
     lines.push(`  ${chalk.bold(`${report.issues.length} ISSUE${report.issues.length === 1 ? "" : "S"} FOUND`)}  ${countParts.join("  ")}`);
     lines.push(`  ${BOLD_HR}`);
 
-    for (let i = 0; i < report.issues.length; i++) {
-      lines.push(issueBlock(report.issues[i]!, i));
-    }
+    for (const issue of report.issues) lines.push(issueBlock(issue));
   }
 
   lines.push(`  ${BOLD_HR}`);
