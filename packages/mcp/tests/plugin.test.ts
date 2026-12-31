@@ -46,9 +46,9 @@ describe("claude code plugin", () => {
   it(".mcp.json starts the published server", () => {
     const cfg = readJson("plugins/claude-code/.mcp.json");
     expect(cfg).toEqual({
-      mcpServers: { "sso-auditor": { command: "npx", args: ["-y", "@sso-integration-agent/mcp"] } },
+      mcpServers: { "sso-integration-agent": { command: "npx", args: ["-y", "@sso-integration-agent/mcp"] } },
     });
-    expect(cfg.mcpServers["sso-auditor"].args[1]).toBe(mcpPkg().name);
+    expect(cfg.mcpServers["sso-integration-agent"].args[1]).toBe(mcpPkg().name);
   });
 
   const skill = () => readFileSync(resolve(root, "plugins/claude-code/skills/sso-audit/SKILL.md"), "utf8");

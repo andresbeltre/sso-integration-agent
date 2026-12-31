@@ -65,6 +65,6 @@ describe("mcp server", () => {
 
   it("sends AUDIT_METHOD as instructions", () => {
     expect(client.getInstructions()).toBe(AUDIT_METHOD);
-    expect(client.getServerVersion()).toMatchObject({ name: "sso-auditor", version: "0.1.0" });
+    expect(client.getServerVersion()).toMatchObject({ name: "sso-integration-agent", version: "0.1.0" });
   });
 });

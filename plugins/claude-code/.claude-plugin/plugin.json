@@ -1,8 +1,8 @@
 {
-  "name": "sso-auditor",
-  "displayName": "SSO Auditor",
+  "name": "sso-integration-agent",
+  "displayName": "SSO Integration Agent",
   "version": "0.1.0",
-  "description": "Diagnose broken SSO logins: triage error screenshots and codes, and audit SAML responses, JWTs and IdP/SP metadata with the SSO Auditor MCP server.",
+  "description": "Diagnose broken SSO logins: triage error screenshots and codes, and audit SAML responses, JWTs and IdP/SP metadata with the SSO Integration Agent MCP server.",
   "author": {
     "name": "Andrés Beltré",
     "url": "https://github.com/andresbeltre"

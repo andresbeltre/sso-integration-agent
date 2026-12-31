@@ -32,10 +32,10 @@ export class AuditSession {
 
   constructor(options: SessionOptions = {}) {
     const env = options.env ?? process.env;
-    const envOff = OFF_VALUES.has((env["SSO_AUDITOR_MASK"] ?? "").trim().toLowerCase());
+    const envOff = OFF_VALUES.has((env["SSO_INTEGRATION_AGENT_MASK"] ?? "").trim().toLowerCase());
     this.masking = options.mask !== undefined ? options.mask : !envOff;
     this.masker = new Masker({ enabled: this.masking, salt: randomBytes(16) });
-    const parsed = parseAllowedDirs(env["SSO_AUDITOR_ALLOWED_DIRS"]);
+    const parsed = parseAllowedDirs(env["SSO_INTEGRATION_AGENT_ALLOWED_DIRS"]);
     this.allowedDirs = parsed.dirs;
     this.allowedDirsError = parsed.error;
     this.roots = normalizeRoots(options.allowedRoots ?? null);

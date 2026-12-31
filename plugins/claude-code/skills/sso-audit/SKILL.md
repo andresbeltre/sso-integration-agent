@@ -1,6 +1,6 @@
 ---
 name: sso-audit
-description: Diagnose a broken SSO login from a screenshot, error code, SAML response, JWT or IdP/SP metadata, using the sso-auditor MCP tools.
+description: Diagnose a broken SSO login from a screenshot, error code, SAML response, JWT or IdP/SP metadata, using the sso-integration-agent MCP tools.
 when_to_use: Use when the user shares an SSO or SAML or OIDC login error (for example an AADSTS code, "invalid SAML response", "audience mismatch", "user not assigned"), a screenshot of a failed sign-in, a SAML response, an ID or access token (JWT), IdP or SP metadata, or asks why single sign-on, Okta, Entra ID, Google Workspace or ADFS login is failing.
 ---
 
@@ -12,7 +12,7 @@ Help the user work out why an SSO login fails and who fixes it. Start from the c
 
 1. **Triage from a screenshot or error text.** Read the error code, the message, any correlation or request ID, the timestamp, and which identity provider's page shows the error. Explain the likely causes for that IdP, say which side fixes it (the IdP, the service provider or app, or the user's access), and give the exact fix steps with the admin-console menu path. Many cases end here. For example, AADSTS50105 means the user is not assigned to the app in Entra ID. Never invent a menu path. If you are not sure of the exact path, say so.
 2. **Ask for the next evidence only when needed.** If triage cannot settle it, say exactly what to collect and how: a SAML-tracer capture of the browser flow, a HAR export from the browser dev tools, or the IdP's sign-in logs. Ask for one thing at a time.
-3. **Deep analysis.** For SAML responses, JWTs, IdP or SP metadata and browser HAR captures, use the sso-auditor MCP tools: `load_artifact` with the file's absolute path (or `extract_from_har` for a HAR), then pass the returned `artifact_id` to the other tools. Use `triage_error` for error codes and screenshots, and `collect_evidence_instructions` for capture steps. Do not assume tools the server does not list. The server also provides MCP prompts (triage_screenshot, audit_files, next_evidence) that follow this same workflow.
+3. **Deep analysis.** For SAML responses, JWTs, IdP or SP metadata and browser HAR captures, use the sso-integration-agent MCP tools: `load_artifact` with the file's absolute path (or `extract_from_har` for a HAR), then pass the returned `artifact_id` to the other tools. Use `triage_error` for error codes and screenshots, and `collect_evidence_instructions` for capture steps. Do not assume tools the server does not list. The server also provides MCP prompts (triage_screenshot, audit_files, next_evidence) that follow this same workflow.
 
 ## Privacy
 

@@ -37,7 +37,7 @@ export function createServer(options: ServerOptions = {}): Server {
       if (seq === rootsRequest && roots !== undefined) session.setAllowedRoots(roots);
     } catch (err) {
       console.error(
-        `sso-auditor-mcp: could not read the client's roots; file reads stay limited to the last roots received: ${
+        `sso-integration-agent-mcp: could not read the client's roots; file reads stay limited to the last roots received: ${
           err instanceof Error ? err.message : String(err)
         }`,
       );
