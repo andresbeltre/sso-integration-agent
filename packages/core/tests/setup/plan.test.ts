@@ -93,6 +93,12 @@ describe("plan claims", () => {
     expect(buildPlan(guide("entra", "saml"), { ...app, nameIdFormat: "persistent" }).claims).toBeUndefined();
     expect(buildPlan(guide("okta", "saml"), { ...app, attributes: ["email"] }).claims).toBeUndefined();
   });
+  it("points Entra groups at a group claim, not a user attribute", () => {
+    const p = buildPlan(guide("entra", "saml"), { ...app, attributes: ["groups", "memberOf"] });
+    expect(p.claims?.items.map((c) => c.suggestedSource)).toEqual(["Add a group claim", "Add a group claim"]);
+    expect(p.claims?.items[0]?.note).toMatch(/150/);
+    expect(p.claims?.items[0]?.note).toMatch(/nested/);
+  });
   it("names Entra's non-gallery option", () => {
     expect(text(buildPlan(guide("entra", "saml"), app))).toContain("Create your own application, then Integrate any other application");
   });

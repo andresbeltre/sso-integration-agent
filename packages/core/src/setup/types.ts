@@ -61,7 +61,7 @@ export interface HandoffValue {
 export interface ClaimSource {
   /** Names apps use for the attribute; compared without case, spaces, "-", "_" or ".". */
   names: string[];
-  /** The source as the IdP's console shows it. */
+  /** The source as the IdP's console shows it: a user attribute, or the option that adds the claim. */
   source: string;
   note?: string;
 }

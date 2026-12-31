@@ -31,6 +31,7 @@ Sources:
 - https://learn.microsoft.com/en-us/entra/identity-platform/saml-claims-customization
 - https://learn.microsoft.com/en-us/entra/identity-platform/reference-claims-customization
 - https://learn.microsoft.com/en-us/entra/identity/saas-apps/atlassian-cloud-tutorial
+- https://learn.microsoft.com/en-us/entra/identity/hybrid/connect/how-to-connect-fed-group-claims
 - https://learn.microsoft.com/en-us/entra/identity/enterprise-apps/tutorial-manage-certificates-for-federated-single-sign-on
 
 | # | Phase | Who | Step | Menu path |
@@ -60,6 +61,7 @@ Suggested claim sources:
 | email, mail, emailAddress, userEmail | user.mail | user.mail can be empty, for example for users without a Microsoft 365 license. Check that it is filled in for every user; if it isn't, use user.userprincipalname, but only where it equals the email the app stores. See https://learn.microsoft.com/en-us/entra/identity/saas-apps/atlassian-cloud-tutorial |
 | firstName, givenName, fname | user.givenname |  |
 | lastName, surname, familyName, sn, lname | user.surname |  |
+| groups, group, memberOf | Add a group claim | This is a separate option in Attributes & Claims, not a user attribute. Select Customize the name of the group claim to enter the name the app expects. By default the claim carries group object IDs, not names: check which the app expects. Above 150 groups per user (nested ones included) Entra leaves groups out of the SAML assertion; to stay under that, select Groups assigned to the application, which counts direct members only, not nested groups. See https://learn.microsoft.com/en-us/entra/identity/hybrid/connect/how-to-connect-fed-group-claims |
 
 Enter each claim name exactly as the app expects it and leave Namespace empty, unless the app expects URI-style names.
 

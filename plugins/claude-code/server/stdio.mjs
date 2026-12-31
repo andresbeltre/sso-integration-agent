@@ -17111,6 +17111,7 @@ var CLAIMS = `${LEARN}identity-platform/saml-claims-customization`;
 var CLAIM_SOURCES = `${LEARN}identity-platform/reference-claims-customization`;
 var NON_GALLERY = `${LEARN}external-id/customers/how-to-register-saml-app`;
 var MAIL_EMPTY = `${LEARN}identity/saas-apps/atlassian-cloud-tutorial`;
+var GROUPS = `${LEARN}identity/hybrid/connect/how-to-connect-fed-group-claims`;
 var CERTS2 = `${LEARN}identity/enterprise-apps/tutorial-manage-certificates-for-federated-single-sign-on`;
 var REGISTER = `${LEARN}identity-platform/quickstart-register-app`;
 var REDIRECT = `${LEARN}identity-platform/how-to-add-redirect-uri`;
@@ -17125,7 +17126,7 @@ var ENTRA_SAML = {
   title: "Microsoft Entra ID: SAML single sign-on for an enterprise application",
   adminRole: "Cloud Application Administrator (or Application Administrator, or owner of the service principal)",
   sourceUrl: SAML_SSO,
-  extraSourceUrls: [ADD_APP, NON_GALLERY, ASSIGN, CLAIMS, CLAIM_SOURCES, MAIL_EMPTY, CERTS2],
+  extraSourceUrls: [ADD_APP, NON_GALLERY, ASSIGN, CLAIMS, CLAIM_SOURCES, MAIL_EMPTY, GROUPS, CERTS2],
   verification: "vendor-docs",
   fieldNames: {
     spEntityId: "Identifier (Entity ID)",
@@ -17226,7 +17227,12 @@ var ENTRA_SAML = {
     },
     others: [
       { names: ["firstName", "givenName", "fname"], source: "user.givenname" },
-      { names: ["lastName", "surname", "familyName", "sn", "lname"], source: "user.surname" }
+      { names: ["lastName", "surname", "familyName", "sn", "lname"], source: "user.surname" },
+      {
+        names: ["groups", "group", "memberOf"],
+        source: "Add a group claim",
+        note: `This is a separate option in Attributes & Claims, not a user attribute. Select Customize the name of the group claim to enter the name the app expects. By default the claim carries group object IDs, not names: check which the app expects. Above 150 groups per user (nested ones included) Entra leaves groups out of the SAML assertion; to stay under that, select Groups assigned to the application, which counts direct members only, not nested groups. See ${GROUPS}`
+      }
     ]
   },
   limits: [
