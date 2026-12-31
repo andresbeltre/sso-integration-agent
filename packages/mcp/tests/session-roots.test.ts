@@ -89,64 +89,72 @@ describe("mcp server session", () => {
 });
 
 describe("mcp roots", () => {
-  it("converts file:// roots only, decoding escapes", () => {
-    const uris = ["file:///tmp/my%20case", "https://example.com/x", "file://remote-host/share"];
-    expect(rootUrisToPaths(uris.map((uri) => ({ uri })))).toEqual([fileURLToPath("file:///tmp/my%20case")]);
+  it("converts file:// roots, follows the client's roots and refuses reads until they arrive", async () => {
+    // converts file:// roots only, decoding escapes
+    {
+      const uris = ["file:///tmp/my%20case", "https://example.com/x", "file://remote-host/share"];
+      expect(rootUrisToPaths(uris.map((uri) => ({ uri })))).toEqual([fileURLToPath("file:///tmp/my%20case")]);
+  
+    }
+    // follows the client's roots, also when an earlier reply arrives last
+    {
+      // follows roots/list_changed
+      {
+        let dir = "a";
+        const client = rootsClient(async () => ({ roots: [{ uri: pathToFileURL(join(base, dir)).href }] }));
+        await connect(client);
+        await vi.waitFor(async () => expect((await load(client, fileA)).isError).toBe(false));
+        expect((await load(client, fileB)).text).toContain("outside the folders");
+        dir = "b";
+        await client.sendRootsListChanged();
+        await vi.waitFor(async () => expect((await load(client, fileB)).isError).toBe(false));
+        const a = await load(client, fileA);
+        expect(a.isError).toBe(true);
+        expect(a.text).toContain("outside the folders");
+      }
+      // the latest roots/list reply wins even when an earlier one arrives last
+      {
+        const pending: Array<(r: { roots: { uri: string }[] }) => void> = [];
+        const client = rootsClient(() => new Promise((resolve) => pending.push(resolve)));
+        await connect(client);
+        await vi.waitFor(() => expect(pending).toHaveLength(1));
+        await client.sendRootsListChanged();
+        await vi.waitFor(() => expect(pending).toHaveLength(2));
+        pending[1]!({ roots: [{ uri: pathToFileURL(join(base, "b")).href }] });
+        await vi.waitFor(async () => expect((await load(client, fileB)).isError).toBe(false));
+        pending[0]!({ roots: [{ uri: pathToFileURL(join(base, "a")).href }] }); // stale
+        await new Promise((r) => setTimeout(r, 20));
+        expect((await load(client, fileB)).isError).toBe(false);
+        expect((await load(client, fileA)).text).toContain("outside the folders");
+      }
+  
+    }
+    // refuses reads until roots arrive and when roots/list fails
+    {
+      // refuses reads until roots arrive
+      {
+        const client = rootsClient(() => new Promise(() => {}));
+        await connect(client);
+        const r = await load(client, fileA);
+        expect(r.isError).toBe(true);
+        expect(r.text).toContain("shared no folders");
+      }
+      // keeps reads refused when roots/list fails
+      {
+        const err = vi.spyOn(console, "error").mockImplementation(() => {});
+        const client = rootsClient(async () => {
+          throw new Error("boom");
+        });
+        await connect(client);
+        await vi.waitFor(() => expect(err).toHaveBeenCalled());
+        const r = await load(client, fileA);
+        expect(r.isError).toBe(true);
+        expect(r.text).toContain("shared no folders");
+        err.mockRestore();
+      }
+  
+    }
   });
 
-  it("follows the client's roots, also when an earlier reply arrives last", async () => {
-    // follows roots/list_changed
-    {
-      let dir = "a";
-      const client = rootsClient(async () => ({ roots: [{ uri: pathToFileURL(join(base, dir)).href }] }));
-      await connect(client);
-      await vi.waitFor(async () => expect((await load(client, fileA)).isError).toBe(false));
-      expect((await load(client, fileB)).text).toContain("outside the folders");
-      dir = "b";
-      await client.sendRootsListChanged();
-      await vi.waitFor(async () => expect((await load(client, fileB)).isError).toBe(false));
-      const a = await load(client, fileA);
-      expect(a.isError).toBe(true);
-      expect(a.text).toContain("outside the folders");
-    }
-    // the latest roots/list reply wins even when an earlier one arrives last
-    {
-      const pending: Array<(r: { roots: { uri: string }[] }) => void> = [];
-      const client = rootsClient(() => new Promise((resolve) => pending.push(resolve)));
-      await connect(client);
-      await vi.waitFor(() => expect(pending).toHaveLength(1));
-      await client.sendRootsListChanged();
-      await vi.waitFor(() => expect(pending).toHaveLength(2));
-      pending[1]!({ roots: [{ uri: pathToFileURL(join(base, "b")).href }] });
-      await vi.waitFor(async () => expect((await load(client, fileB)).isError).toBe(false));
-      pending[0]!({ roots: [{ uri: pathToFileURL(join(base, "a")).href }] }); // stale
-      await new Promise((r) => setTimeout(r, 20));
-      expect((await load(client, fileB)).isError).toBe(false);
-      expect((await load(client, fileA)).text).toContain("outside the folders");
-    }
-  });
 
-  it("refuses reads until roots arrive and when roots/list fails", async () => {
-    // refuses reads until roots arrive
-    {
-      const client = rootsClient(() => new Promise(() => {}));
-      await connect(client);
-      const r = await load(client, fileA);
-      expect(r.isError).toBe(true);
-      expect(r.text).toContain("shared no folders");
-    }
-    // keeps reads refused when roots/list fails
-    {
-      const err = vi.spyOn(console, "error").mockImplementation(() => {});
-      const client = rootsClient(async () => {
-        throw new Error("boom");
-      });
-      await connect(client);
-      await vi.waitFor(() => expect(err).toHaveBeenCalled());
-      const r = await load(client, fileA);
-      expect(r.isError).toBe(true);
-      expect(r.text).toContain("shared no folders");
-      err.mockRestore();
-    }
-  });
 });
