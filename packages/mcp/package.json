@@ -1,6 +1,6 @@
 {
   "name": "@sso-integration-agent/mcp",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "MCP server to plan, verify and diagnose SSO integrations (SAML, OIDC) with tools from @sso-integration-agent/core",
   "keywords": [
     "mcp",
@@ -34,7 +34,7 @@
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",
-    "@sso-integration-agent/core": "0.1.0",
+    "@sso-integration-agent/core": "0.1.1",
     "fast-xml-parser": "^5.12.2"
   },
   "publishConfig": {

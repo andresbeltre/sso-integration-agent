@@ -9,7 +9,7 @@ Covered today: **SAML and OIDC setup** for Microsoft Entra ID and Okta, **SAML s
 
 It runs locally in two ways: as an **MCP server** inside the AI app you already use (Claude Code, Claude Desktop, OpenAI Codex, Gemini/Antigravity CLI, Cursor, VS Code + GitHub Copilot), or as a **CLI**. The CLI's `plan` and `verify` commands work offline with no API key; its `audit` command calls Claude with your Anthropic API key. The local process reads your files, and masking hides people's names, emails, user IDs and groups before anything reaches a model.
 
-> **Status: early release (0.1.0).** The packages are on npm as `@sso-integration-agent/*`; the earlier `@sso-auditor/*` packages are deprecated. Setup guides and error-catalog entries are written from vendor docs and not yet confirmed in live tenants; see [setup coverage](docs/setup-coverage.md) and [IdP coverage](docs/idp-coverage.md). To run from source instead:
+> **Status: early release (0.1.1).** The packages are on npm as `@sso-integration-agent/*`; the earlier `@sso-auditor/*` packages are deprecated. Setup guides and error-catalog entries are written from vendor docs and not yet confirmed in live tenants; see [setup coverage](docs/setup-coverage.md) and [IdP coverage](docs/idp-coverage.md). To run from source instead:
 >
 > ```bash
 > git clone https://github.com/andresbeltre/sso-integration-agent.git

@@ -15,7 +15,7 @@ async function loadEnv(): Promise<void> {
 program
   .name("sso-integration-agent")
   .description("Set up SSO integrations and diagnose them when they break (SAML, OIDC)")
-  .version("0.1.0");
+  .version("0.1.1");
 
 program
   .command("audit")

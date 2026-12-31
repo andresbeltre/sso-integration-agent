@@ -1,6 +1,6 @@
 {
   "name": "@sso-integration-agent/cli",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "CLI to plan, verify and diagnose SSO integrations (SAML, OIDC): offline setup runbooks and checks, plus a Claude agent for diagnosis",
   "type": "module",
   "bin": {
@@ -19,7 +19,7 @@
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.8.0",
-    "@sso-integration-agent/core": "0.1.0",
+    "@sso-integration-agent/core": "0.1.1",
     "chalk": "^5.4.1",
     "commander": "^13.1.0",
     "dotenv": "^16.4.7",

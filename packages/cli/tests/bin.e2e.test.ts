@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path, { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -17,6 +17,8 @@ it("the built command runs, and .env limits which folders it may read", () => {
   const verify = ["verify", "--protocol", "saml", "--idp-metadata", join(FIXTURES, "okta/idp-metadata.xml")];
   try {
     expect(run("--help").stdout).toContain("audit");
+    const { version } = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
+    expect(run("--version").stdout.trim()).toBe(version);
     for (const args of [plan, verify]) expect(run(...args)).toMatchObject({ status: 0, stderr: "" });
     writeFileSync(join(dir, ".env"), "SSO_INTEGRATION_AGENT_ALLOWED_DIRS=/nonexistent-dir\n");
     for (const args of [plan, verify]) {

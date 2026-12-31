@@ -4,6 +4,7 @@ import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { AUDIT_METHOD, SETUP_METHOD, TOOL_DEFINITIONS, TOOL_NAMES } from "@sso-integration-agent/core";
 import { createServer } from "../src/server.js";
 import { toCallToolResult } from "../src/tools.js";
+import { VERSION } from "../src/version.js";
 
 let client: Client;
 let close: () => Promise<void>;
@@ -45,7 +46,7 @@ describe("mcp server", () => {
     }
     // sends AUDIT_METHOD and SETUP_METHOD as instructions
     expect(client.getInstructions()).toBe(`${AUDIT_METHOD}\n${SETUP_METHOD}`);
-    expect(client.getServerVersion()).toMatchObject({ name: "sso-integration-agent", version: "0.1.0" });
+    expect(client.getServerVersion()).toMatchObject({ name: "sso-integration-agent", version: VERSION });
     // bad calls return isError
     // invalid input returns isError
     {
