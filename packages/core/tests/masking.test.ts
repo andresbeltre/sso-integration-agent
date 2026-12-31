@@ -12,7 +12,8 @@ const fixture = (name: string) =>
   readFileSync(resolve(__dirname, "../../../fixtures", name), "utf-8");
 
 describe("Masker", () => {
-  it("masks emails, IPs, phones and identifiers, not OIDs or timestamps", () => {
+  it("classifies and masks personal values, not OIDs or timestamps", () => {
+    // masks emails, IPs, phones and identifiers, not OIDs or timestamps
     // masks email local parts and keeps the domain
     expect(new Masker({ enabled: true }).email("Jane.Doe@contoso.com")).toBe("J***@contoso.com");
     // text() masks emails, IPv4, IPv6 and +phones
@@ -36,9 +37,22 @@ describe("Masker", () => {
       expect(t).toMatch(/^user_[0-9a-f]{8}$/);
       expect(m.identifier("  _abc123\n")).toBe(t);
     }
+    // maps attribute names to the right mask
+    for (const [name, cls] of [
+      ["http://schemas.xmlsoap.org/ws/2005/05/identity/claims/emailaddress", "email"],
+      ["http://schemas.microsoft.com/ws/2008/06/identity/claims/groups", "group"],
+      ["http://schemas.microsoft.com/identity/claims/tenantid", "keep"],
+      ["urn:oid:2.5.4.42", "person"],
+      ["urn:oid:0.9.2342.19200300.100.1.3", "email"],
+      ["urn:oid:0.9.2342.19200300.100.1.1", "user"],
+      ["department", "value"],
+    ]) {
+      expect.soft(classifyAttribute(name!), name).toBe(cls);
+    }
   });
 
-  it("masks consistently within a session and can be reversed locally", () => {
+  it("masks consistently, can be reversed locally, and always removes secrets", () => {
+    // masks consistently within a session and can be reversed locally
     // group hashes are stable within a session and differ across sessions
     {
       const m = new Masker({ enabled: true });
@@ -64,9 +78,8 @@ describe("Masker", () => {
       expect(m.resolve("j***@x.com").ambiguous).toBe(true);
       expect(m.resolve("nothing")).toEqual({ value: "nothing", ambiguous: false });
     }
-  });
-
-  it("always-removed keys go even when masking is disabled", () => {
+    // always-removed keys and shaped output
+    // always-removed keys go even when masking is disabled
     // deep() replaces always-removed keys even when disabled
     {
       const m = new Masker({ enabled: false });
@@ -85,27 +98,7 @@ describe("Masker", () => {
       expect(m.token("group", "g")).toBe("g");
       expect(m.text("a@b.com")).toBe("a@b.com");
     }
-  });
-});
-
-describe("classifyAttribute", () => {
-  it("maps attribute names to the right mask", () => {
-    for (const [name, cls] of [
-      ["http://schemas.xmlsoap.org/ws/2005/05/identity/claims/emailaddress", "email"],
-      ["http://schemas.microsoft.com/ws/2008/06/identity/claims/groups", "group"],
-      ["http://schemas.microsoft.com/identity/claims/tenantid", "keep"],
-      ["urn:oid:2.5.4.42", "person"],
-      ["urn:oid:0.9.2342.19200300.100.1.3", "email"],
-      ["urn:oid:0.9.2342.19200300.100.1.1", "user"],
-      ["department", "value"],
-    ]) {
-      expect.soft(classifyAttribute(name!), name).toBe(cls);
-    }
-  });
-});
-
-describe("shapes", () => {
-  it("shapes: SAML and JWT output is masked", () => {
+    // shapes: SAML and JWT output is masked
     // maskSamlParsed masks NameID and attribute values but keeps names, formats and issuer
     {
       const parsed = parseSamlXml(fixture("saml-response-broken.xml"));
@@ -153,3 +146,4 @@ describe("shapes", () => {
     }
   });
 });
+

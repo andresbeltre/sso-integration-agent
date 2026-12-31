@@ -12,7 +12,8 @@ function capture() {
 }
 
 describe("sso-integration-agent plan", () => {
-  it("plan prints a runbook and sets the exit code", async () => {
+  it("plan and verify print their result and set the exit code", async () => {
+    // plan prints a runbook and sets the exit code
     // lists covered integrations with no idp
     {
       const c = capture();
@@ -50,11 +51,7 @@ describe("sso-integration-agent plan", () => {
       const c = capture();
       expect(await runPlan({ idp: "google", protocol: "oidc" }, c.io)).toBe(1);
     }
-  });
-});
-
-describe("sso-integration-agent verify", () => {
-  it("verify sets the exit code", async () => {
+    // verify sets the exit code
     // exits 2 on a broken integration and names the fix
     {
       const c = capture();
@@ -79,3 +76,4 @@ describe("sso-integration-agent verify", () => {
     }
   });
 });
+

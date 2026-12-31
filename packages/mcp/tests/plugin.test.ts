@@ -15,7 +15,8 @@ const RESERVED_PREFIXES = ["claude-", "anthropic-", "anthropics-", "claudeai-", 
 const RESERVED_NAMES = ["claude", "anthropic", "claude-code", "inline", "builtin", "skills-dir", "synced", "claude-plugin-test"];
 
 describe("claude code plugin", () => {
-  it("manifests agree and start the published server", () => {
+  it("manifests start the published server and skills match core", () => {
+    // manifests agree and start the published server
     // marketplace.json has required fields
     {
       const m = marketplace();
@@ -50,15 +51,7 @@ describe("claude code plugin", () => {
       });
       expect(cfg.mcpServers["sso-integration-agent"].args[1]).toBe(mcpPkg().name);
     }
-  });
-
-  const skills = [
-    ["sso-audit", "AUDIT_METHOD", AUDIT_METHOD],
-    ["sso-setup", "SETUP_METHOD", SETUP_METHOD],
-  ] as const;
-  const readSkill = (name: string) => readFileSync(resolve(root, `plugins/claude-code/skills/${name}/SKILL.md`), "utf8");
-
-  it("skills have frontmatter and match core", () => {
+    // skills have frontmatter and match core
     // skills have frontmatter
     for (const [name] of skills) {
       const s = readSkill(name);
@@ -78,4 +71,10 @@ describe("claude code plugin", () => {
       expect(s.slice(a + begin.length, b).trim()).toBe(method.trim());
     }
   });
+
+  const skills = [
+    ["sso-audit", "AUDIT_METHOD", AUDIT_METHOD],
+    ["sso-setup", "SETUP_METHOD", SETUP_METHOD],
+  ] as const;
+  const readSkill = (name: string) => readFileSync(resolve(root, `plugins/claude-code/skills/${name}/SKILL.md`), "utf8");
 });

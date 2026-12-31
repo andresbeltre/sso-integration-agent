@@ -10,7 +10,8 @@ function hostOk(url: string): boolean {
 }
 
 describe("setup guide invariants", () => {
-  it("covers every IdP, protocol and phase with valid placeholders", () => {
+  it("covers every IdP, protocol and phase, from official sources", () => {
+    // covers every IdP, protocol and phase with valid placeholders
     // has one guide per idp and protocol
     {
       const ids = SETUP_GUIDES.map((g) => g.id);
@@ -32,8 +33,7 @@ describe("setup guide invariants", () => {
       for (const p of ["create", "configure", "assign", "handoff", "test"]) expect.soft(phases.has(p), `${g.id}: ${p}`).toBe(true);
       expect.soft(g.handoff.length, g.id).toBeGreaterThanOrEqual(2);
     }
-  });
-  it("cites official sources and explains unconfirmed paths", () => {
+    // cites official sources and explains unconfirmed paths
     // cites official vendor pages only and labels its verification level
     for (const g of SETUP_GUIDES) {
       const urls = [g, ...g.steps, ...g.rules].flatMap((x) => (x.sourceUrl ? [x.sourceUrl] : []));

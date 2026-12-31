@@ -46,7 +46,8 @@ async function compare(idp: string, responseFile: string) {
 }
 
 describe("IdP fixtures (every IdP in CASES)", () => {
-  it("SAML responses, metadata and id tokens parse and agree", async () => {
+  it("fixtures exist, agree with each other and fail only where intended", async () => {
+    // SAML responses, metadata and id tokens parse and agree
     // SAML responses parse cleanly and pass every compare_metadata check
     for (const [idp] of CASES) {
       const r = parseSamlXml(read(idp, "saml-response.xml"));
@@ -72,9 +73,7 @@ describe("IdP fixtures (every IdP in CASES)", () => {
       expect(t.decodeError, idp).toBeNull();
       expect(t.payload.iss, idp).toMatch(issRe);
     }
-  });
-
-  it("fixture files exist and hold no real email domains", () => {
+    // fixture files exist and hold no real email domains
     // every IDP_INFO fixture path exists
     for (const [idp] of CASES) {
       expect(IDP_INFO[idp].fixtures.length, idp).toBeGreaterThan(0);
@@ -89,9 +88,7 @@ describe("IdP fixtures (every IdP in CASES)", () => {
         for (const m of text.matchAll(EMAIL_RE)) expect(m[1], `${idp}/${f}: ${m[0]}`).toMatch(OK_DOMAIN);
       }
     }
-  });
-
-  it("audience-mismatch variants fail only the audience check", async () => {
+    // audience-mismatch variants fail only the audience check
     for (const idp of ["entra", "okta"]) {
       const checks = await compare(idp, "saml-response-audience-mismatch.xml");
       const aud = checks.find((c) => c.check.toLowerCase().includes("audience"));

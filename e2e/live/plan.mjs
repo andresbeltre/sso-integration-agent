@@ -13,7 +13,7 @@ const env = { LIVE_IDP_METADATA: "", LIVE_ISSUER: "https://pending.invalid", LIV
 const cfg = loadConfig(env, { forPlan: true });
 const extra = process.argv.slice(2); // e.g. --json
 try {
-  execFileSync(process.execPath, [resolve(here, "../../packages/cli/dist/index.js"), "plan", ...planArgs(cfg), ...extra], { stdio: "inherit" });
+  execFileSync(process.execPath, [resolve(here, "../../packages/cli/dist/bin/index.js"), "plan", ...planArgs(cfg), ...extra], { stdio: "inherit" });
 } catch (err) {
   process.exit(err.status ?? 1);
 }

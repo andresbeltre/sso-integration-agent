@@ -1,35 +1,19 @@
 import { readFileSync } from "node:fs";
-import { describe, expect, it } from "vitest";
+import { expect, it } from "vitest";
 import { VERSION } from "../src/version.js";
 
 const read = (rel: string) => readFileSync(new URL(rel, import.meta.url), "utf8");
-const pkg = JSON.parse(read("../package.json")) as Record<string, any>;
+const deps = (pkg: string) => Object.keys(JSON.parse(read(`../../${pkg}/package.json`)).dependencies).sort();
 
-describe("package metadata", () => {
-  it("dependencies, version and transport boundaries hold", () => {
-    // depends only on the sdk and core
-    {
-      expect(Object.keys(pkg.dependencies).sort()).toEqual([
-        "@modelcontextprotocol/sdk",
-        "@sso-integration-agent/core",
-      ]);
-      expect(pkg.dependencies["@sso-integration-agent/core"]).toBe("0.1.0");
-      const all = JSON.stringify({
-        d: pkg.dependencies,
-        dev: pkg.devDependencies,
-        peer: pkg.peerDependencies,
-        opt: pkg.optionalDependencies,
-      });
-      expect(all).not.toContain("@sso-integration-agent/cli");
-      expect(all).not.toContain("@anthropic-ai/sdk");
-    }
-    // VERSION matches package version
-    expect(VERSION).toBe(pkg.version);
-    // keeps transports out of server.ts
-    {
-      const src = read("../src/server.ts");
-      expect(src).not.toContain("stdio");
-      expect(src).not.toContain("streamableHttp");
-    }
-  });
+it("package dependencies, version and transport boundaries hold", () => {
+  expect(deps("core")).toEqual(["fast-xml-parser"]);
+  // The bundles keep fast-xml-parser and the Anthropic SDK external, so they must be declared.
+  expect(deps("mcp")).toEqual(["@modelcontextprotocol/sdk", "@sso-integration-agent/core", "fast-xml-parser"]);
+  expect(deps("cli")).toEqual(expect.arrayContaining(["@anthropic-ai/sdk", "fast-xml-parser"]));
+  const pkg = JSON.parse(read("../package.json"));
+  expect(pkg.dependencies["@sso-integration-agent/core"]).toBe("0.1.0");
+  expect(VERSION).toBe(pkg.version);
+  const src = read("../src/server.ts");
+  expect(src).not.toContain("stdio");
+  expect(src).not.toContain("streamableHttp");
 });

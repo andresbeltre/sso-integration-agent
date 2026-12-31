@@ -52,7 +52,7 @@ Then point your app at Node and the built entry point, using absolute paths:
   "mcpServers": {
     "sso-integration-agent": {
       "command": "node",
-      "args": ["/absolute/path/to/sso-integration-agent/packages/mcp/dist/stdio.js"]
+      "args": ["/absolute/path/to/sso-integration-agent/packages/mcp/dist/bin/stdio.js"]
     }
   }
 }
@@ -64,7 +64,7 @@ Run `npm run build` again after pulling changes. To check that the server starts
 npm run check:mcp
 ```
 
-It builds, starts `node packages/mcp/dist/stdio.js`, completes the MCP handshake, lists the tools, calls one, and prints `MCP ROUNDTRIP OK (<n> tools)`. It exits non-zero on failure.
+It builds, starts `node packages/mcp/dist/bin/stdio.js`, completes the MCP handshake, lists the tools, calls one, and prints `MCP ROUNDTRIP OK (<n> tools)`. It exits non-zero on failure.
 
 ## Configure
 

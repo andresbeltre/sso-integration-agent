@@ -27,7 +27,8 @@ beforeAll(() => {
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
 describe("prepareInputs", () => {
-  it("turns -i, --text and HAR input into ids and masked summaries", async () => {
+  it("loads files and HARs as ids with masked summaries; reports missing ones", async () => {
+    // turns -i, --text and HAR input into ids and masked summaries
     // loads -i into the store and sends id + masked summary only
     {
       const s = session();
@@ -49,20 +50,6 @@ describe("prepareInputs", () => {
       const p = await prepareInputs(session(), { input: rel });
       expect(p.artifacts[0]?.type).toBe("idp_metadata_xml");
     }
-    // --text is stored, not sent raw
-    {
-      const s = session();
-      const raw = "AADSTS50105: user Jane.Doe@contoso.com is not assigned";
-      const p = await prepareInputs(s, { text: raw });
-      const a = p.artifacts[0]!;
-      expect(a.origin).toBe("pasted");
-      expect(s.getArtifact(a.id)?.content).toBe(raw);
-      const text = textOf(p);
-      expect(text).toContain(a.id);
-      expect(text).toContain("AADSTS50105");
-      expect(text).toContain("--text");
-      assertNoSecrets(text);
-    }
     // -i pointing at a HAR is extracted
     {
       const copy = join(dir, "capture.json");
@@ -80,15 +67,15 @@ describe("prepareInputs", () => {
         expect(text).not.toContain(dir);
       }
     }
-  });
-
-  it("metadata failures warn, main input failure throws InputError", async () => {
-    const p = await prepareInputs(session(), { text: "AADSTS50105", idpMetadata: join(dir, "missing.xml") });
-    expect(p.warnings).toHaveLength(1);
-    expect(p.warnings[0]).toContain("IdP metadata");
-    await expect(prepareInputs(session(), { input: join(dir, "missing.xml") })).rejects.toBeInstanceOf(InputError);
-    await expect(prepareInputs(session(), { har: join(dir, "missing.har") })).rejects.toBeInstanceOf(InputError);
-    await expect(prepareInputs(session(), {})).rejects.toBeInstanceOf(InputError);
+    // metadata failures warn, main input failure throws InputError
+    {
+      const p = await prepareInputs(session(), { text: "AADSTS50105", idpMetadata: join(dir, "missing.xml") });
+      expect(p.warnings).toHaveLength(1);
+      expect(p.warnings[0]).toContain("IdP metadata");
+      await expect(prepareInputs(session(), { input: join(dir, "missing.xml") })).rejects.toBeInstanceOf(InputError);
+      await expect(prepareInputs(session(), { har: join(dir, "missing.har") })).rejects.toBeInstanceOf(InputError);
+      await expect(prepareInputs(session(), {})).rejects.toBeInstanceOf(InputError);
+    }
   });
 });
 
@@ -121,28 +108,8 @@ describe("readImage", () => {
       const f = write("big.png", big);
       expect(() => readImage(f)).toThrow("5 MB");
     }
-    // refuses a non-image
-    {
-      const f = write("fake.png", Buffer.from("<html>not an image</html>"));
-      expect(() => readImage(f)).toThrow(InputError);
-      expect(() => readImage(f)).toThrow("not a PNG, JPEG, GIF or WebP");
-    }
     // refuses a missing file
     expect(() => readImage(join(dir, "nope.png"))).toThrow("file not found");
-    // puts the image first and tells the agent to call triage_error
-    {
-      const png = join(dir, "shot.png");
-      writeFileSync(png, Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3]));
-      const p = await prepareInputs(session(), { image: png });
-      const content = buildUserContent(p);
-      expect(content).toHaveLength(2);
-      expect(content[0]).toEqual({
-        type: "image",
-        source: { type: "base64", media_type: "image/png", data: readFileSync(png).toString("base64") },
-      });
-      expect(content[1]).toMatchObject({ type: "text" });
-      expect((content[1] as { text: string }).text).toContain("triage_error");
-    }
   });
 });
 

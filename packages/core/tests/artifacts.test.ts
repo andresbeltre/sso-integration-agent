@@ -33,7 +33,8 @@ async function failure(p: Promise<unknown>): Promise<ArtifactLoadError> {
 }
 
 describe("artifact store and paths", () => {
-  it("store assigns ids, detects types and strips a BOM", () => {
+  it("stores and loads files inside the roots, up to the size limit", async () => {
+    // store assigns ids, detects types and strips a BOM
     // store assigns short ids and detects type
     {
       const store = new ArtifactStore();
@@ -52,9 +53,7 @@ describe("artifact store and paths", () => {
       const store = new ArtifactStore();
       expect(store.add("﻿<a/>").content).toBe("<a/>");
     }
-  });
-
-  it("loads files inside the roots, up to the size limit", async () => {
+    // loads files inside the roots, up to the size limit
     // loads an absolute path inside the roots
     {
       const dir = tmp();
@@ -84,7 +83,8 @@ describe("artifact store and paths", () => {
     }
   });
 
-  it("refuses paths that are relative or outside the roots", async () => {
+  it("refuses paths that are relative, outside the roots or linked outside", async () => {
+    // refuses paths that are relative or outside the roots
     // refuses relative paths
     {
       const s = createSession({ env: {} });
@@ -92,15 +92,6 @@ describe("artifact store and paths", () => {
         const e = await failure(s.loadFile(p));
         expect(e.message).toContain("only absolute paths");
       }
-    }
-    // refuses paths outside the roots
-    {
-      const dir = tmp();
-      const dir2 = tmp();
-      writeFileSync(join(dir2, "a.xml"), idpFixture);
-      const s = createSession({ allowedRoots: [dir], env: {} });
-      const e = await failure(s.loadFile(join(dir2, "a.xml")));
-      expect(e.message).toContain("outside the folders");
     }
     // refuses ../ traversal out of the root
     {
@@ -122,28 +113,29 @@ describe("artifact store and paths", () => {
       const e = await failure(s.loadFile(join(base, "x-evil", "a.xml")));
       expect(e.message).toContain("outside");
     }
+    // refuses everything when the client shared no roots
+    {
+      const dir = tmp();
+      writeFileSync(join(dir, "a.xml"), idpFixture);
+      const s = createSession({ env: {} });
+      s.setAllowedRoots([]);
+      const e = await failure(s.loadFile(join(dir, "a.xml")));
+      expect(e.message).toContain("shared no folders");
+    }
+    // refuses a symlink that escapes the root
+    {
+      const dir = tmp();
+      const dir2 = tmp();
+      writeFileSync(join(dir2, "secret.xml"), idpFixture);
+      symlinkSync(join(dir2, "secret.xml"), join(dir, "link.xml"));
+      const s = createSession({ allowedRoots: [dir], env: {} });
+      const e = await failure(s.loadFile(join(dir, "link.xml")));
+      expect(e.message).toContain("outside");
+    }
   });
 
-  it("refuses everything when the client shared no roots", async () => {
-    const dir = tmp();
-    writeFileSync(join(dir, "a.xml"), idpFixture);
-    const s = createSession({ env: {} });
-    s.setAllowedRoots([]);
-    const e = await failure(s.loadFile(join(dir, "a.xml")));
-    expect(e.message).toContain("shared no folders");
-  });
-
-  it("refuses a symlink that escapes the root", async () => {
-    const dir = tmp();
-    const dir2 = tmp();
-    writeFileSync(join(dir2, "secret.xml"), idpFixture);
-    symlinkSync(join(dir2, "secret.xml"), join(dir, "link.xml"));
-    const s = createSession({ allowedRoots: [dir], env: {} });
-    const e = await failure(s.loadFile(join(dir, "link.xml")));
-    expect(e.message).toContain("outside");
-  });
-
-  it("SSO_INTEGRATION_AGENT_ALLOWED_DIRS narrows the roots", async () => {
+  it("environment settings: allowed dirs, masking and the default session", async () => {
+    // SSO_INTEGRATION_AGENT_ALLOWED_DIRS narrows the roots
     // applies SSO_INTEGRATION_AGENT_ALLOWED_DIRS on top of roots
     {
       const dir = tmp();
@@ -167,6 +159,20 @@ describe("artifact store and paths", () => {
       const s = createSession({ allowedRoots: [dir], env: { SSO_INTEGRATION_AGENT_ALLOWED_DIRS: dirs2 } });
       const e = await failure(s.loadFile(join(dir, "a.xml")));
       expect(e.message).toContain("SSO_INTEGRATION_AGENT_ALLOWED_DIRS");
+    }
+    // masking defaults on and honors SSO_INTEGRATION_AGENT_MASK=off and the mask option
+    expect(createSession({ env: {} }).maskingEnabled).toBe(true);
+    expect(createSession({ env: { SSO_INTEGRATION_AGENT_MASK: "off" } }).maskingEnabled).toBe(false);
+    expect(createSession({ env: { SSO_INTEGRATION_AGENT_MASK: "No" } }).maskingEnabled).toBe(false);
+    expect(createSession({ mask: true, env: { SSO_INTEGRATION_AGENT_MASK: "off" } }).maskingEnabled).toBe(true);
+    expect(createSession({ mask: false, env: {} }).maskingEnabled).toBe(false);
+    // getDefaultSession returns one session until reset
+    {
+      const a = getDefaultSession();
+      expect(getDefaultSession()).toBe(a);
+      const b = resetDefaultSession({ env: {} });
+      expect(b).not.toBe(a);
+      expect(getDefaultSession()).toBe(b);
     }
   });
 
@@ -210,21 +216,5 @@ describe("artifact store and paths", () => {
       const e = await failure(createSession({ env: {} }).loadFile(p));
       expect(e.message).toBe(`Cannot load "${p}": file not found`);
     }
-  });
-
-  it("masking defaults on and honors SSO_INTEGRATION_AGENT_MASK=off and the mask option", () => {
-    expect(createSession({ env: {} }).maskingEnabled).toBe(true);
-    expect(createSession({ env: { SSO_INTEGRATION_AGENT_MASK: "off" } }).maskingEnabled).toBe(false);
-    expect(createSession({ env: { SSO_INTEGRATION_AGENT_MASK: "No" } }).maskingEnabled).toBe(false);
-    expect(createSession({ mask: true, env: { SSO_INTEGRATION_AGENT_MASK: "off" } }).maskingEnabled).toBe(true);
-    expect(createSession({ mask: false, env: {} }).maskingEnabled).toBe(false);
-  });
-
-  it("getDefaultSession returns one session until reset", () => {
-    const a = getDefaultSession();
-    expect(getDefaultSession()).toBe(a);
-    const b = resetDefaultSession({ env: {} });
-    expect(b).not.toBe(a);
-    expect(getDefaultSession()).toBe(b);
   });
 });

@@ -5,13 +5,13 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 import { TOOL_NAMES } from "@sso-integration-agent/core";
 
-const binPath = fileURLToPath(new URL("../dist/stdio.js", import.meta.url));
+const binPath = fileURLToPath(new URL("../dist/bin/stdio.js", import.meta.url));
 
 let client: Client;
 
 beforeAll(async () => {
   if (!existsSync(binPath)) {
-    throw new Error("packages/mcp/dist/stdio.js is missing: run `npm run build` first");
+    throw new Error("packages/mcp/dist/bin/stdio.js is missing: run `npm run build` first");
   }
   client = new Client({ name: "e2e-client", version: "0.0.0" });
   const transport = new StdioClientTransport({

@@ -9,7 +9,8 @@ const fixture = (name: string) =>
   readFileSync(resolve(__dirname, "../../../../fixtures", name), "utf-8");
 
 describe("parseSamlXml", () => {
-  it("extracts fields and exposes expired or broken values", () => {
+  it("extracts SAML fields and decodes base64", () => {
+    // extracts fields and exposes expired or broken values
     // extracts every field of a valid response
     {
       const r = parseSamlXml(fixture("saml-response-valid.xml"));
@@ -44,11 +45,7 @@ describe("parseSamlXml", () => {
       expect(a.conditions.audiences).not.toContain("https://my-app.example.com");
       expect(a.isSigned).toBe(false);
     }
-  });
-});
-
-describe("decodeBase64Saml", () => {
-  it("decodes base64, with or without whitespace", () => {
+    // decodes base64, with or without whitespace
     // decodes base64 SAML back to XML
     {
       const xml = fixture("saml-response-valid.xml");
@@ -64,3 +61,4 @@ describe("decodeBase64Saml", () => {
     }
   });
 });
+

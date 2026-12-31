@@ -166,32 +166,35 @@ describe("ANTHROPIC_EFFORT", () => {
     vi.resetModules();
   });
 
-  it("warns once and falls back to medium for an invalid value", async () => {
-    vi.stubEnv("ANTHROPIC_EFFORT", "turbo");
-    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-    vi.resetModules();
-    const mod = await import("../src/agent/agent.js");
-    expect(warn).toHaveBeenCalledTimes(1);
-    expect(String(warn.mock.calls[0]![0])).toContain("turbo");
-    expect(String(warn.mock.calls[0]![0])).toContain("medium");
-    const client = fakeClient([
-      { stop_reason: "end_turn", content: [] },
-      { stop_reason: "end_turn", content: [] },
-    ] as Partial<Anthropic.Beta.BetaMessage>[]);
-    await mod.runAgent(await prep("x"), {}, client);
-    await mod.runAgent(await prep("x"), {}, client);
-    expect(client.calls[0]!.output_config).toEqual({ effort: "medium" });
-    expect(warn).toHaveBeenCalledTimes(1);
-  });
-
-  it("does not warn for a valid value or when unset", async () => {
-    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-    vi.stubEnv("ANTHROPIC_EFFORT", "high");
-    vi.resetModules();
-    await import("../src/agent/agent.js");
-    vi.stubEnv("ANTHROPIC_EFFORT", "");
-    vi.resetModules();
-    await import("../src/agent/agent.js");
-    expect(warn).not.toHaveBeenCalled();
+  it("ANTHROPIC_EFFORT: warns once and uses medium when invalid, silent otherwise", async () => {
+    // warns once and falls back to medium for an invalid value
+    {
+      vi.stubEnv("ANTHROPIC_EFFORT", "turbo");
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+      vi.resetModules();
+      const mod = await import("../src/agent/agent.js");
+      expect(warn).toHaveBeenCalledTimes(1);
+      expect(String(warn.mock.calls[0]![0])).toContain("turbo");
+      expect(String(warn.mock.calls[0]![0])).toContain("medium");
+      const client = fakeClient([
+        { stop_reason: "end_turn", content: [] },
+        { stop_reason: "end_turn", content: [] },
+      ] as Partial<Anthropic.Beta.BetaMessage>[]);
+      await mod.runAgent(await prep("x"), {}, client);
+      await mod.runAgent(await prep("x"), {}, client);
+      expect(client.calls[0]!.output_config).toEqual({ effort: "medium" });
+      expect(warn).toHaveBeenCalledTimes(1);
+    }
+    // does not warn for a valid value or when unset
+    {
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+      vi.stubEnv("ANTHROPIC_EFFORT", "high");
+      vi.resetModules();
+      await import("../src/agent/agent.js");
+      vi.stubEnv("ANTHROPIC_EFFORT", "");
+      vi.resetModules();
+      await import("../src/agent/agent.js");
+      expect(warn).not.toHaveBeenCalled();
+    }
   });
 });

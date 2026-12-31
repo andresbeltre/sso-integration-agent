@@ -10,7 +10,8 @@ function summarize(text: string): Record<string, unknown> {
 }
 
 describe("summarizeArtifact on one-line inputs", () => {
-  it("shows real codes", () => {
+  it("shows real codes, hides personal values", () => {
+    // shows real codes
     // shows real error codes
     for (const code of [
       "AADSTS50105",
@@ -32,9 +33,7 @@ describe("summarizeArtifact on one-line inputs", () => {
       expect(JSON.stringify(s)).not.toContain("bob_smith");
       expect(s.errorCodes).toEqual(["unsupported_response_type"]);
     }
-  });
-
-  it("hides personal values", () => {
+    // hides personal values
     // does not show names, employee numbers or other personal values
     for (const value of ["john_smith", "jane_doe_contoso", "Jane Doeberg", "pat_example_42", "E1234567"]) {
       const s = summarize(value);

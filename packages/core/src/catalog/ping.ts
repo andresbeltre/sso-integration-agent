@@ -13,7 +13,6 @@ const P14E_NOTE =
   "The cited page documents PingOne for Enterprise and is not versioned; it gives no console menu path, so none is stated here.";
 
 export const PING_ENTRIES: CatalogEntry[] = [
-  // ---------------- PingFederate ----------------
   {
     code: "ping:msg:pf-incoming-binding-not-enabled",
     codeKind: "message-only",
@@ -255,7 +254,6 @@ export const PING_ENTRIES: CatalogEntry[] = [
     verification: "vendor-docs",
   },
 
-  // ---------------- PingOne ----------------
   {
     code: "ping:msg:p1-redirect-uri-mismatch",
     codeKind: "message-only",
@@ -331,7 +329,6 @@ export const PING_ENTRIES: CatalogEntry[] = [
       "The cited page does not say what message or page the denied user sees; the pattern is the audit event name, not user-facing text.",
   },
 
-  // ---------------- PingOne for Enterprise (error code reference) ----------------
   {
     code: "AUTHZ_001",
     codeKind: "vendor-code",

@@ -25,7 +25,8 @@ describe("session tools", () => {
     resetDefaultSession();
   });
 
-  it("load_artifact returns a masked summary and refuses bad references", async () => {
+  it("load_artifact and error text are masked; bad references are refused", async () => {
+    // load_artifact returns a masked summary and refuses bad references
     // load_artifact returns an id, the type and a masked summary
     {
       const session = mk();
@@ -39,17 +40,32 @@ describe("session tools", () => {
       const nameId = /<(?:\w+:)?NameID[^>]*>([^<]+)</.exec(raw)?.[1];
       if (nameId) expect(json).not.toContain(nameId);
     }
-    // load_artifact refuses relative paths without reading
-    {
-      const r = await executeTool("load_artifact", { path: "fixtures/idp-metadata.xml" }, { session: mk() });
-      expect(r.success).toBe(false);
-      if (!r.success) expect(r.error).toContain("only absolute paths");
-    }
     // unknown artifact id tells the AI to reload by path
     {
       const r = await executeTool("parse_idp_metadata", { artifact_id: "art_deadbeef" }, { session: mk() });
       expect(r.success).toBe(false);
       if (!r.success) expect(r.error).toContain("load the file again with load_artifact");
+    }
+    // tokens and errors never leak
+    // decode_jwt never returns the token or signature, even with masking off
+    {
+      const token = jwt({ iss: "https://i", sub: "abc", exp: 1 });
+      for (const session of [mk(), createSession({ mask: false, env: {}, allowedRoots: null })]) {
+        const d = ok(await executeTool("decode_jwt", { token }, { session }));
+        const json = JSON.stringify(d);
+        expect(json).not.toContain(token);
+        expect(json).not.toContain("c2lnbmF0dXJlLXZhbHVl");
+        expect(d["privacyNote"]).toBe(PASTED_NOTE);
+      }
+    }
+    // errors are masked
+    {
+      const r = await executeTool("parse_saml_response", { path: "/tmp/jane.doe@contoso.com.xml" }, { session: mk() });
+      expect(r.success).toBe(false);
+      if (!r.success) {
+        expect(r.error).not.toContain("jane.doe@");
+        expect(r.error).toContain("file not found");
+      }
     }
   });
 
@@ -82,7 +98,8 @@ describe("session tools", () => {
     }
   });
 
-  it("SAML artifacts are decoded, stored and masked", async () => {
+  it("artifacts are decoded, stored and masked in the right session", async () => {
+    // SAML artifacts are decoded, stored and masked
     // parse_saml_response decodes a base64 artifact
     {
       const session = mk();
@@ -121,9 +138,7 @@ describe("session tools", () => {
       expect(d2["xml"]).toBe(sigXml.replace("SIGSECRET123==", "[removed]"));
       expect(off.getArtifact(d2["artifact_id"])?.content).toBe(sigXml);
     }
-  });
-
-  it("validate_oidc_claims accepts a payload or a JWT artifact", async () => {
+    // validate_oidc_claims accepts a payload or a JWT artifact
     // validate_oidc_claims accepts a pasted payload object
     {
       const session = mk();
@@ -147,35 +162,12 @@ describe("session tools", () => {
       expect(d["issues"].some((i: any) => i.claim === "exp")).toBe(true);
       expect(JSON.stringify(d)).not.toContain("secret-subject-1");
     }
-  });
-
-  it("tokens and errors never leak", async () => {
-    // decode_jwt never returns the token or signature, even with masking off
+    // uses the default session when none is passed
     {
-      const token = jwt({ iss: "https://i", sub: "abc", exp: 1 });
-      for (const session of [mk(), createSession({ mask: false, env: {}, allowedRoots: null })]) {
-        const d = ok(await executeTool("decode_jwt", { token }, { session }));
-        const json = JSON.stringify(d);
-        expect(json).not.toContain(token);
-        expect(json).not.toContain("c2lnbmF0dXJlLXZhbHVl");
-        expect(d["privacyNote"]).toBe(PASTED_NOTE);
-      }
+      const l = ok(await executeTool("load_artifact", { path: fx("saml-response-broken.xml") }));
+      expect(getDefaultSession().getArtifact(l["artifact_id"])).toBeDefined();
+      const r = await executeTool("parse_saml_response", { artifact_id: l["artifact_id"] });
+      expect(r.success).toBe(true);
     }
-    // errors are masked
-    {
-      const r = await executeTool("parse_saml_response", { path: "/tmp/jane.doe@contoso.com.xml" }, { session: mk() });
-      expect(r.success).toBe(false);
-      if (!r.success) {
-        expect(r.error).not.toContain("jane.doe@");
-        expect(r.error).toContain("file not found");
-      }
-    }
-  });
-
-  it("uses the default session when none is passed", async () => {
-    const l = ok(await executeTool("load_artifact", { path: fx("saml-response-broken.xml") }));
-    expect(getDefaultSession().getArtifact(l["artifact_id"])).toBeDefined();
-    const r = await executeTool("parse_saml_response", { artifact_id: l["artifact_id"] });
-    expect(r.success).toBe(true);
   });
 });

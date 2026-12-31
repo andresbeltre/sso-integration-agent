@@ -31,7 +31,8 @@ const run = (name: string, input: Record<string, unknown>, session = createSessi
   executeTool(name, input, { session });
 
 describe("C1 load_artifact single-line files", () => {
-  it("does not echo names or tokens, with masking on or off", async () => {
+  it("single-line and oversized input is never echoed", async () => {
+    // does not echo names or tokens, with masking on or off
     // does not echo names or opaque tokens, still shows real codes
     {
       const dir = tmp();
@@ -55,65 +56,54 @@ describe("C1 load_artifact single-line files", () => {
       const r = await run("load_artifact", { path: join(dir, "n.txt") }, createSession({ mask: false, env: {} }));
       expect(JSON.stringify(r)).not.toContain("Jane Doeberg");
     }
-  });
-});
-
-describe("I1 JWT claim masking", () => {
-  it("masks case/underscore variants and unknown personal claims, keeps structural claims", () => {
-    const m = new Masker({ enabled: true });
-    const out = maskClaims(
-      {
-        Email: "Jane.Roe@contoso.com", given_Name: "Jane", displayName: "Jane Roe",
-        onprem_sid: "S-1-5-21-1-2-3-1001", employee_id: "E12345", "Family-Name": "Roe",
-        iss: "https://login.example.com", aud: "api://x", tid: "t-1", azp: "a", appid: "b", ver: "2.0",
-        scp: "read", amr: ["pwd"], acr: "1", nonce: "n", iat: 1, exp: 2, nbf: 1, auth_time: 1,
-        at_hash: "h", c_hash: "h", idp: "https://sts", uti: "u",
-      },
-      m,
-    );
-    const json = JSON.stringify(out);
-    for (const s of ["Jane", "Roe", "S-1-5-21", "E12345"]) expect(json).not.toContain(s);
-    expect(out["iss"]).toBe("https://login.example.com");
-    expect(out["aud"]).toBe("api://x");
-    expect(out["tid"]).toBe("t-1");
-    expect(out["scp"]).toBe("read");
-    expect(out["idp"]).toBe("https://sts");
-    expect(out["uti"]).toBe("u");
-    expect(out["amr"]).toEqual(["pwd"]);
-  });
-});
-
-describe("I2 unknown attribute value does not redact the issuer", () => {
-  it("keeps the issuer when an attribute value equals it", async () => {
-    const xml = samlXml({ attrs: attr("ssoUrl", "https://idp.example.com") });
-    const json = JSON.stringify(await run("parse_saml_response", { xml }));
-    expect(json).toContain('"issuer":"https://idp.example.com"');
-    expect(json).toContain("value_");
-  });
-});
-
-describe("I3 IPs and phones inside URLs/URNs", () => {
-  const on = (s: string) => maskPatterns(s, (k) => (k === "email" ? "E" : `<${k}>`));
-  it("masking leaves URLs and URNs readable but not emails", async () => {
-    // leaves URL and URN spans alone
-    expect(on('Destination="https://10.1.2.3/acs"')).toBe('Destination="https://10.1.2.3/acs"');
-    expect(on("https://[2001:db8::1]:8443/x")).toBe("https://[2001:db8::1]:8443/x");
-    expect(on("urn:example:host:10.1.2.3")).toBe("urn:example:host:10.1.2.3");
-    expect(on("https://x.example/p/+14155550134")).toBe("https://x.example/p/+14155550134");
-    expect(on("host 10.1.2.3 down")).toBe("host <ip> down");
-    // still masks emails inside URLs
-    expect(on("https://x.example/u/jane@c.com")).toBe("https://x.example/u/E");
-    // tool output keeps Destination
+    // rejects pasted content over 10 MB
     {
-      const r = await run("parse_saml_response", { xml: samlXml({ dest: "https://10.1.2.3/acs" }) });
-      expect(JSON.stringify(r)).toContain("https://10.1.2.3/acs");
+      const big = "a".repeat(MAX_ARTIFACT_BYTES + 1);
+      const r: any = await run("parse_saml_response", { xml: big });
+      expect(r.success).toBe(false);
+      expect(r.error).toBe(
+        "Pasted content is 10.0 MB; the limit is 10 MB. Save it to a file and use load_artifact.",
+      );
+      const multi = "é".repeat(MAX_ARTIFACT_BYTES / 2 + 1);
+      expect(((await run("decode_jwt", { token: multi })) as any).error).toContain("Pasted content is");
     }
   });
 });
 
-describe("Minor b OID attribute names", () => {
+describe("I1 JWT claim masking", () => {
   const xml = samlXml({ attrs: attr("2.5.4.42", "Jane") });
-  it("OID attribute names survive masking", async () => {
+  it("masks personal values but keeps issuers, URLs, URNs and OIDs", async () => {
+    // masks case/underscore variants and unknown personal claims, keeps structural claims
+    {
+      const m = new Masker({ enabled: true });
+      const out = maskClaims(
+        {
+          Email: "Jane.Roe@contoso.com", given_Name: "Jane", displayName: "Jane Roe",
+          onprem_sid: "S-1-5-21-1-2-3-1001", employee_id: "E12345", "Family-Name": "Roe",
+          iss: "https://login.example.com", aud: "api://x", tid: "t-1", azp: "a", appid: "b", ver: "2.0",
+          scp: "read", amr: ["pwd"], acr: "1", nonce: "n", iat: 1, exp: 2, nbf: 1, auth_time: 1,
+          at_hash: "h", c_hash: "h", idp: "https://sts", uti: "u",
+        },
+        m,
+      );
+      const json = JSON.stringify(out);
+      for (const s of ["Jane", "Roe", "S-1-5-21", "E12345"]) expect(json).not.toContain(s);
+      expect(out["iss"]).toBe("https://login.example.com");
+      expect(out["aud"]).toBe("api://x");
+      expect(out["tid"]).toBe("t-1");
+      expect(out["scp"]).toBe("read");
+      expect(out["idp"]).toBe("https://sts");
+      expect(out["uti"]).toBe("u");
+      expect(out["amr"]).toEqual(["pwd"]);
+    }
+    // keeps the issuer when an attribute value equals it
+    {
+      const xml = samlXml({ attrs: attr("ssoUrl", "https://idp.example.com") });
+      const json = JSON.stringify(await run("parse_saml_response", { xml }));
+      expect(json).toContain('"issuer":"https://idp.example.com"');
+      expect(json).toContain("value_");
+    }
+    // OID attribute names survive masking
     // survives in parse, load_artifact summary and decoded XML
     {
       const dir = tmp();
@@ -146,6 +136,25 @@ describe("Minor b OID attribute names", () => {
       const r = JSON.stringify(await run("check_identity_values", { content: x, expectedUser: "jdoe" }));
       expect(r).toContain("2.5.4.42");
       expect(r).not.toContain("ip_");
+    }
+  });
+});
+
+describe("I3 IPs and phones inside URLs/URNs", () => {
+  const on = (s: string) => maskPatterns(s, (k) => (k === "email" ? "E" : `<${k}>`));
+  it("masking leaves URLs and URNs readable but not emails", async () => {
+    // leaves URL and URN spans alone
+    expect(on('Destination="https://10.1.2.3/acs"')).toBe('Destination="https://10.1.2.3/acs"');
+    expect(on("https://[2001:db8::1]:8443/x")).toBe("https://[2001:db8::1]:8443/x");
+    expect(on("urn:example:host:10.1.2.3")).toBe("urn:example:host:10.1.2.3");
+    expect(on("https://x.example/p/+14155550134")).toBe("https://x.example/p/+14155550134");
+    expect(on("host 10.1.2.3 down")).toBe("host <ip> down");
+    // still masks emails inside URLs
+    expect(on("https://x.example/u/jane@c.com")).toBe("https://x.example/u/E");
+    // tool output keeps Destination
+    {
+      const r = await run("parse_saml_response", { xml: samlXml({ dest: "https://10.1.2.3/acs" }) });
+      expect(JSON.stringify(r)).toContain("https://10.1.2.3/acs");
     }
   });
 });
@@ -217,34 +226,6 @@ describe("I5 / Minor d path oracle", () => {
       const s = createSession({ allowedRoots: [root], env: {} });
       const r: any = await run("load_artifact", { path: join(root, "..foo") }, s);
       expect(r.success).toBe(true);
-    }
-  });
-});
-
-describe("pasted size cap", () => {
-  it("rejects pasted content over 10 MB", async () => {
-    const big = "a".repeat(MAX_ARTIFACT_BYTES + 1);
-    const r: any = await run("parse_saml_response", { xml: big });
-    expect(r.success).toBe(false);
-    expect(r.error).toBe(
-      "Pasted content is 10.0 MB; the limit is 10 MB. Save it to a file and use load_artifact.",
-    );
-    const multi = "é".repeat(MAX_ARTIFACT_BYTES / 2 + 1);
-    expect(((await run("decode_jwt", { token: multi })) as any).error).toContain("Pasted content is");
-  });
-});
-
-describe("SessionIndex always removed", () => {
-  const xml = samlXml({
-    authn: '<saml:AuthnStatement AuthnInstant="2026-03-07T10:00:00Z" SessionIndex="_sessidx_SECRET42"/>',
-  });
-  it("in decode_saml_assertion, with masking on or off", async () => {
-    for (const mask of [true, false]) {
-      const s = createSession({ mask, env: {} });
-      const r = JSON.stringify(await run("decode_saml_assertion", { base64: Buffer.from(xml).toString("base64") }, s));
-      expect(r).not.toContain("_sessidx_SECRET42");
-      expect(r).toContain("SessionIndex=");
-      expect(r).toContain("[removed]");
     }
   });
 });

@@ -10,7 +10,8 @@ function hostOk(url: string): boolean {
 
 // Loops use expect.soft with a label, so one run names every bad entry.
 describe("catalog invariants", () => {
-  it("every entry, IdP and evidence item is officially sourced and well formed", () => {
+  it("every entry is officially sourced, well formed, findable and unique", () => {
+    // every entry, IdP and evidence item is officially sourced and well formed
     // every entry is sourced, fixable and well formed
     expect(CATALOG.length).toBeGreaterThan(0);
     for (const e of CATALOG) {
@@ -35,8 +36,7 @@ describe("catalog invariants", () => {
       expect.soft(ev.verification, ev.kind).toMatch(/^(vendor-docs|live-tenant)$/);
       expect.soft(ev.steps.length, ev.kind).toBeGreaterThanOrEqual(2);
     }
-  });
-  it("codes are findable and unique", () => {
+    // codes are findable and unique
     // every code and alias finds its own entry first
     for (const e of CATALOG) {
       for (const c of [e.code, ...(e.aliases ?? [])]) {

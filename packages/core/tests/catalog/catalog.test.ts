@@ -7,7 +7,8 @@ import { lookupErrorCode, listKnownCodes, toErrorCodeInfo } from "../../src/vali
 const U = "urn:oasis:names:tc:SAML:2.0:status:";
 
 describe("findEntries", () => {
-  it("finds entries and extracts codes from noisy text", () => {
+  it("finds entries, codes and IdPs; reports coverage", () => {
+    // finds entries and extracts codes from noisy text
     // is case-insensitive and tolerates trailing text
     {
       const a = findEntries(U + "AuthnFailed")[0];
@@ -22,11 +23,7 @@ describe("findEntries", () => {
     expect(extractErrorCodes("aadsts50105")).toEqual(["AADSTS50105"]);
     // dedupes
     expect(extractErrorCodes("AADSTS50105 aadsts50105")).toEqual(["AADSTS50105"]);
-  });
-});
-
-describe("detectIdp", () => {
-  it("detectIdp detects by URL or code, or returns null", () => {
+    // detectIdp detects by URL or code, or returns null
     // detects by URL
     expect(detectIdp({ url: "https://login.microsoftonline.com/abc/saml2" })).toEqual({ idp: "entra", source: "url" });
     expect(detectIdp({ url: "acme.okta.com/app/x" })).toEqual({ idp: "okta", source: "url" });
@@ -38,11 +35,7 @@ describe("detectIdp", () => {
     expect(detectIdp({ code: "MSIS7012" })).toEqual({ idp: "adfs", source: "code" });
     // returns null when unknown
     expect(detectIdp({ url: "https://app.example.com" })).toBeNull();
-  });
-});
-
-describe("lookupErrorCode adapter", () => {
-  it("lookup and coverage output", () => {
+    // lookup and coverage output
     // returns SAML status info
     {
       const info = lookupErrorCode(U + "Requester");

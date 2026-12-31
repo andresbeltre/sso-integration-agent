@@ -92,7 +92,6 @@ async function resolveAny(
   return { content: artifact.content, artifact, pasted: true };
 }
 
-/** Adds artifact_id (and the pasted note when relevant) to a result object. */
 export function withArtifact<T extends object>(
   data: T,
   r: ResolvedInput,

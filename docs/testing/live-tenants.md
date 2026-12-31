@@ -61,7 +61,7 @@ A blocked asset host shows up as an `[agent-proxy]` line after the run, and usua
 
 ## The run, per target
 
-Here `sso-integration-agent` means the CLI built from this checkout: `node packages/cli/dist/index.js`.
+Here `sso-integration-agent` means the CLI built from this checkout: `node packages/cli/dist/bin/index.js`.
 
 1. **Plan.** Run `LIVE_TARGET=<target> npm run plan` (add `LIVE_NAME_ID_FORMAT=email` for SAML). It prints the runbook, with the test app's entity ID `urn:sso-integration-agent:live-test`, its ACS URL `https://localhost:8443/saml/acs` and its redirect URI `https://localhost:8443/oidc/callback` filled in.
 2. **Console.** Follow every IdP step in order. For each step, record `matched`, `differs: <what the console showed>` or `missing: <what wasn't there>`. Pay attention to steps that print a `Note:`, because their path isn't confirmed by the vendor page. Take a screenshot of anything that differs.

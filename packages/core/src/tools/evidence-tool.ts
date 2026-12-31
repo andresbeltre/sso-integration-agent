@@ -19,7 +19,6 @@ export function harKindFor(browser?: Browser): EvidenceKind {
   return browser ? HAR_KINDS[browser] : "har-chrome";
 }
 
-/** Pick the evidence instructions to show for the given kind, IdP and browser. */
 export function evidenceFor(opts: {
   kind?: EvidenceKind | undefined;
   idp?: VendorIdp | "unknown" | undefined;

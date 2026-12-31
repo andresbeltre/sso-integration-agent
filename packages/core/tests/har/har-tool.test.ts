@@ -8,7 +8,8 @@ import { createSession } from "../../src/session.js";
 import { summarizeAuthnRequest } from "../../src/tools/har-tool.js";
 
 describe("summarizeAuthnRequest", () => {
-  it("SAML captures give usable, masked artifacts", async () => {
+  it("SAML, OIDC and error captures are masked", async () => {
+    // SAML captures give usable, masked artifacts
     // masks query values in Destination and AssertionConsumerServiceURL
     {
       const s = summarizeAuthnRequest(
@@ -62,20 +63,7 @@ describe("summarizeAuthnRequest", () => {
       expect(entra.url).toContain("Signature=***");
       expect(ping).toMatchObject({ idp: "ping", status: 200 });
     }
-  });
-});
-
-const HAR_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../../fixtures/har");
-const har = (n: string) => path.join(HAR_DIR, `${n}.har`);
-const mk = () => createSession({ allowedRoots: null, env: {} });
-
-function ok(r: Awaited<ReturnType<typeof executeTool>>): Record<string, any> {
-  if (!r.success) throw new Error(r.error);
-  return r.data as Record<string, any>;
-}
-
-describe("extract_from_har", () => {
-  it("OIDC and error captures are masked", async () => {
+    // OIDC and error captures are masked
     // OIDC: id tokens decode with decode_jwt; codes and opaque tokens have no artifact
     {
       const session = mk();
@@ -122,8 +110,20 @@ describe("extract_from_har", () => {
       expect(JSON.stringify(look)).toContain("AADSTS50105");
     }
   });
+});
 
-  it("says what to do when nothing is found or input is bad", async () => {
+const HAR_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../../fixtures/har");
+const har = (n: string) => path.join(HAR_DIR, `${n}.har`);
+const mk = () => createSession({ allowedRoots: null, env: {} });
+
+function ok(r: Awaited<ReturnType<typeof executeTool>>): Record<string, any> {
+  if (!r.success) throw new Error(r.error);
+  return r.data as Record<string, any>;
+}
+
+describe("extract_from_har", () => {
+  it("accepts artifact ids and explains empty or bad input", async () => {
+    // says what to do when nothing is found or input is bad
     // noise: nothing found, with what to capture
     {
       const d = ok(await executeTool("extract_from_har", { path: har("noise") }, { session: mk() }));
@@ -160,23 +160,23 @@ describe("extract_from_har", () => {
         rmSync(dir, { recursive: true, force: true });
       }
     }
-  });
-
-  it("accepts an artifact_id from load_artifact and records derivedFrom", async () => {
-    const session = mk();
-    const loaded = ok(await executeTool("load_artifact", { path: har("saml-post") }, { session }));
-    const d = ok(await executeTool("extract_from_har", { artifact_id: loaded["artifact_id"] }, { session }));
-    expect(d["source_artifact_id"]).toBe(loaded["artifact_id"]);
-    expect(loaded["summary"]).toMatchObject({ kind: "har" });
-    for (const [tool, extra] of [
-      ["decode_saml_assertion", {}],
-      ["parse_saml_response", {}],
-      ["decode_jwt", {}],
-      ["check_identity_values", { expectedUser: "x@example.com" }],
-    ] as const) {
-      const r = await executeTool(tool, { artifact_id: loaded["artifact_id"], ...extra }, { session });
-      expect(r).toMatchObject({ success: false, error: expect.stringMatching(/extract_from_har/) });
+    // accepts an artifact_id from load_artifact and records derivedFrom
+    {
+      const session = mk();
+      const loaded = ok(await executeTool("load_artifact", { path: har("saml-post") }, { session }));
+      const d = ok(await executeTool("extract_from_har", { artifact_id: loaded["artifact_id"] }, { session }));
+      expect(d["source_artifact_id"]).toBe(loaded["artifact_id"]);
+      expect(loaded["summary"]).toMatchObject({ kind: "har" });
+      for (const [tool, extra] of [
+        ["decode_saml_assertion", {}],
+        ["parse_saml_response", {}],
+        ["decode_jwt", {}],
+        ["check_identity_values", { expectedUser: "x@example.com" }],
+      ] as const) {
+        const r = await executeTool(tool, { artifact_id: loaded["artifact_id"], ...extra }, { session });
+        expect(r).toMatchObject({ success: false, error: expect.stringMatching(/extract_from_har/) });
+      }
+      expect(session.getArtifact(d["extracted"][0].artifact_id)!.derivedFrom).toBe(loaded["artifact_id"]);
     }
-    expect(session.getArtifact(d["extracted"][0].artifact_id)!.derivedFrom).toBe(loaded["artifact_id"]);
   });
 });

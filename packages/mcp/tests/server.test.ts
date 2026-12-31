@@ -3,6 +3,7 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { AUDIT_METHOD, SETUP_METHOD, TOOL_DEFINITIONS, TOOL_NAMES } from "@sso-integration-agent/core";
 import { createServer } from "../src/server.js";
+import { toCallToolResult } from "../src/tools.js";
 
 let client: Client;
 let close: () => Promise<void>;
@@ -30,7 +31,8 @@ function textOf(result: Awaited<ReturnType<Client["callTool"]>>): string {
 }
 
 describe("mcp server", () => {
-  it("lists every tool and sends the method as instructions", async () => {
+  it("lists every tool, sends the method, and reports bad calls", async () => {
+    // lists every tool and sends the method as instructions
     // lists every core tool
     {
       const { tools } = await client.listTools();
@@ -44,9 +46,7 @@ describe("mcp server", () => {
     // sends AUDIT_METHOD and SETUP_METHOD as instructions
     expect(client.getInstructions()).toBe(`${AUDIT_METHOD}\n${SETUP_METHOD}`);
     expect(client.getServerVersion()).toMatchObject({ name: "sso-integration-agent", version: "0.1.0" });
-  });
-
-  it("bad calls return isError", async () => {
+    // bad calls return isError
     // invalid input returns isError
     {
       const result = await client.callTool({ name: "lookup_error_code", arguments: { code: 42 } });
@@ -59,5 +59,7 @@ describe("mcp server", () => {
       expect(result.isError).toBe(true);
       expect(textOf(result)).toContain("Unknown tool");
     }
+    // success without data is still valid JSON text
+    expect(toCallToolResult({ success: true, data: undefined } as never).content[0]).toMatchObject({ type: "text", text: "null" });
   });
 });

@@ -74,7 +74,8 @@ describe("buildPlan", () => {
 
 describe("preflight", () => {
   const errors = (p: IntegrationPlan) => p.preflight.filter((f) => f.severity === "error").map((f) => f.message).join("\n");
-  it("preflight enforces the vendors' URL rules", () => {
+  it("preflight catches URL, metadata and NameID problems", () => {
+    // preflight enforces the vendors' URL rules
     // enforces Okta's no-underscore Single sign-on URL
     {
       const p = buildPlan(guide("okta", "saml"), { appName: "A", spEntityId: "https://a", acsUrl: "https://a.example.com/saml_acs" });
@@ -103,8 +104,7 @@ describe("preflight", () => {
       expect(p.preflight.some((f) => f.severity === "warning" && /wildcard/.test(f.message))).toBe(true);
       expect(errors(p)).toMatch(/absolute URIs/);
     }
-  });
-  it("preflight catches values that disagree with SP metadata", () => {
+    // preflight catches values that disagree with SP metadata
     // catches a trailing-slash entity ID mismatch against SP metadata
     {
       const md = parseSpMetadata(readFileSync(OKTA_SP, "utf-8"));
@@ -117,8 +117,7 @@ describe("preflight", () => {
       const p = buildPlan(guide("entra", "saml"), { appName: "A", acsUrl: "https://app.example.com/other" }, md);
       expect(errors(p)).toMatch(/not one of the SP metadata's AssertionConsumerService URLs/);
     }
-  });
-  it("preflight checks the NameID format", () => {
+    // preflight checks the NameID format
     // asks for a NameID format when none is given
     {
       const p = buildPlan(guide("okta", "saml"), { appName: "A", spEntityId: "https://a", acsUrl: "https://a/acs" });

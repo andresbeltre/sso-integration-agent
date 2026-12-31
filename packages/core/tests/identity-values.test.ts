@@ -22,7 +22,8 @@ function jwt(payload: Record<string, unknown>): string {
 }
 
 describe("value comparison", () => {
-  it("compares values and identities", () => {
+  it("compares values and OIDC claims", async () => {
+    // compares values and identities
     // compareValues
     expect(compareValues("a@b.com", "a@b.com")).toBe("exact");
     expect(compareValues("Jane@x.com", "jane@x.com")).toBe("case_only");
@@ -33,6 +34,23 @@ describe("value comparison", () => {
     expect(compareIdentity("jane@x.com", "jane@y.com")).toBe("same_local_part_different_domain");
     expect(compareIdentity("jane@x.com", "john@x.com")).toBe("different_user_same_domain");
     expect(compareIdentity("jane@x.com", "jane@x.com")).toBe("exact");
+    // OIDC: compares expectedUser to claims
+    {
+      const d = ok(
+        await executeTool(
+          "check_identity_values",
+          {
+            content: jwt({ sub: "00u1abcd", email: "Jane.Doe@contoso.com", groups: ["Finance-Admins"] }),
+            expectedUser: "jane.doe@contoso.com",
+          },
+          { session: mk() },
+        ),
+      );
+      expect(d["protocol"]).toBe("oidc");
+      expect(d["expectedUser"].find((e: any) => e.comparedTo === "email").match).toBe("case_only");
+      expect(d["privacyNote"]).toBeTruthy();
+      expect(JSON.stringify(d)).not.toContain("Jane.Doe");
+    }
   });
 });
 
@@ -97,22 +115,5 @@ describe("check_identity_values", () => {
       );
       expect(d["groups"].expected[0].match).toBe("case_only");
     }
-  });
-
-  it("OIDC: compares expectedUser to claims", async () => {
-    const d = ok(
-      await executeTool(
-        "check_identity_values",
-        {
-          content: jwt({ sub: "00u1abcd", email: "Jane.Doe@contoso.com", groups: ["Finance-Admins"] }),
-          expectedUser: "jane.doe@contoso.com",
-        },
-        { session: mk() },
-      ),
-    );
-    expect(d["protocol"]).toBe("oidc");
-    expect(d["expectedUser"].find((e: any) => e.comparedTo === "email").match).toBe("case_only");
-    expect(d["privacyNote"]).toBeTruthy();
-    expect(JSON.stringify(d)).not.toContain("Jane.Doe");
   });
 });

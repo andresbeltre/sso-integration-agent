@@ -21,8 +21,6 @@ export async function handleParseSpMetadata(
   return { success: true, data: withArtifact(parseSpMetadata(r.content), r) };
 }
 
-// ── compare_metadata ──────────────────────────────────────────────────────────
-
 interface ComparisonCheck {
   check: string;
   passed: boolean;
@@ -59,7 +57,6 @@ export function handleCompareMetadata(input: Record<string, unknown>): ToolResul
 
   const checks: ComparisonCheck[] = [];
 
-  // ── Check 1: Assertion issuer vs IdP entity ID ───────────────────────────
   if (assertionIssuer && idpEntityId) {
     const passed = assertionIssuer.trim() === idpEntityId.trim();
     checks.push({
@@ -72,7 +69,6 @@ export function handleCompareMetadata(input: Record<string, unknown>): ToolResul
     });
   }
 
-  // ── Check 2: Assertion audience vs SP entity ID ──────────────────────────
   if (assertionAudience !== undefined && spEntityId) {
     const audiences = Array.isArray(assertionAudience)
       ? assertionAudience
@@ -89,7 +85,6 @@ export function handleCompareMetadata(input: Record<string, unknown>): ToolResul
     });
   }
 
-  // ── Check 3: Assertion destination vs SP ACS URL ─────────────────────────
   if (assertionDestination && spAcsUrl) {
     const passed = assertionDestination.trim() === spAcsUrl.trim();
     checks.push({
@@ -102,7 +97,6 @@ export function handleCompareMetadata(input: Record<string, unknown>): ToolResul
     });
   }
 
-  // ── Check 4: NameID format compatibility ─────────────────────────────────
   if (assertionNameIdFormat && spNameIdFormats?.length) {
     const passed = spNameIdFormats.some(
       (f) => f.trim() === assertionNameIdFormat.trim()
@@ -117,7 +111,6 @@ export function handleCompareMetadata(input: Record<string, unknown>): ToolResul
     });
   }
 
-  // ── Check 5: IdP supports SP's required NameID format ───────────────────
   if (spNameIdFormats?.length && idpNameIdFormats?.length) {
     const supported = spNameIdFormats.filter((f) => idpNameIdFormats.includes(f));
     const passed = supported.length > 0;
@@ -131,7 +124,6 @@ export function handleCompareMetadata(input: Record<string, unknown>): ToolResul
     });
   }
 
-  // ── Check 6: Assertion signature ─────────────────────────────────────────
   if (spWantsSignedAssertions !== undefined && assertionIsSigned !== undefined) {
     const passed = !spWantsSignedAssertions || assertionIsSigned;
     checks.push({

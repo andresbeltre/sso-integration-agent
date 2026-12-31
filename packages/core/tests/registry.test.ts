@@ -3,7 +3,8 @@ import { TOOL_DEFINITIONS, executeTool, AUDIT_METHOD } from "../src/index.js";
 import { TOOL_NAMES } from "../src/tools/registry.js";
 
 describe("tool registry", () => {
-  it("tool definitions and audit method are complete and provider-neutral", () => {
+  it("definitions are complete and input is validated before a handler runs", async () => {
+    // tool definitions and audit method are complete and provider-neutral
     // exposes the 10 original tools followed by module tools
     expect(TOOL_DEFINITIONS.map((t) => t.name)).toEqual([
       "decode_saml_assertion", "parse_saml_response", "validate_saml_conditions",
@@ -21,12 +22,13 @@ describe("tool registry", () => {
     expect(AUDIT_METHOD).toContain("triage_error");
     expect(AUDIT_METHOD).toContain("collect_evidence_instructions");
     expect(AUDIT_METHOD).toContain("extract_from_har");
-  });
-  it("validates input before running a handler", async () => {
-    expect(await executeTool("lookup_error_code", {})).toEqual({
-      success: false, error: 'INVALID_INPUT: Missing required field "code" for "lookup_error_code".',
-    });
-    const ok = await executeTool("lookup_error_code", { code: "AADSTS50105" });
-    expect(ok.success).toBe(true);
+    // validates input before running a handler
+    {
+      expect(await executeTool("lookup_error_code", {})).toEqual({
+        success: false, error: 'INVALID_INPUT: Missing required field "code" for "lookup_error_code".',
+      });
+      const ok = await executeTool("lookup_error_code", { code: "AADSTS50105" });
+      expect(ok.success).toBe(true);
+    }
   });
 });

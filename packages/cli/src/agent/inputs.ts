@@ -39,7 +39,6 @@ export type ImageMediaType = "image/png" | "image/jpeg" | "image/gif" | "image/w
 
 export interface PreparedImage {
   mediaType: ImageMediaType;
-  /** Base64 file content. */
   data: string;
   bytes: number;
 }
@@ -116,7 +115,6 @@ function startsLikeHar(abs: string): boolean {
   }
 }
 
-/** Load one file into the store. Returns undefined when the file was a HAR (pushed to `har`). */
 async function loadFile(
   session: AuditSession,
   file: string,
@@ -196,11 +194,7 @@ export function readImage(file: string): PreparedImage {
   return { mediaType, data: buf.toString("base64"), bytes: buf.length };
 }
 
-/**
- * Do all local work for a run: load files and `--text` into the session's store,
- * extract HAR captures and read the screenshot. Throws InputError for fatal
- * problems (main input, HAR, image); metadata problems become warnings.
- */
+/** Throws InputError for the main input, HAR or image; metadata problems become warnings. */
 export async function prepareInputs(session: AuditSession, opts: InputOptions): Promise<PreparedInput> {
   const prepared: PreparedInput = { session, artifacts: [], har: [], warnings: [] };
 

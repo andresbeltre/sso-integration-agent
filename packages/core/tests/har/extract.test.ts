@@ -13,8 +13,11 @@ import {
 const HAR_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../../fixtures/har");
 const read = (n: string) => readFileSync(path.join(HAR_DIR, `${n}.har`), "utf-8");
 
+const xml = "<samlp:AuthnRequest ID=\"_x\"/>";
+
 describe("extractFromHarText", () => {
-  it("extracts SAML from POST and redirect bindings", () => {
+  it("extracts SAML from every binding and awkward capture", () => {
+    // extracts SAML from POST and redirect bindings
     // SAML POST: urlencoded, multipart text and multipart params
     {
       const { entriesScanned, items } = extractFromHarText(read("saml-post"));
@@ -39,9 +42,37 @@ describe("extractFromHarText", () => {
       expect(items[0]!.raw).toContain("<samlp:AuthnRequest");
       expect(items[1]!.raw).toContain("<samlp:AuthnRequest");
     }
+    // recovers the SAML response from awkward captures
+    // prefers the decodable exact-case SAMLResponse over an odd-case duplicate
+    {
+      const xml = "<samlp:Response/>";
+      const body = `samlresponse=junk&SAMLResponse=${encodeURIComponent(Buffer.from(xml).toString("base64"))}`;
+      const { items } = extractFromHarText(
+        harOf([
+          {
+            request: { method: "POST", url: "https://sp.example.com/acs", postData: { mimeType: "application/x-www-form-urlencoded", text: body } },
+            response: { status: 302 },
+          },
+        ]),
+      );
+      expect(items[0]!.raw).toBe(xml);
+    }
+    // reads an IdP auto-post form when the ACS POST body is missing
+    {
+      const b64 = Buffer.from("<samlp:Response/>").toString("base64");
+      const { items } = extractFromHarText(
+        harOf([
+          get("https://dev-1.okta.com/app/x/sso/saml", 200, {
+            content: { mimeType: "text/html", text: `<form><input type="hidden" name="SAMLResponse" value="${b64}"/></form>` },
+          }),
+        ]),
+      );
+      expect(items.map((i) => [i.kind, i.source, i.binding, i.raw])).toEqual([["saml_response", "response", "post", "<samlp:Response/>"]]);
+    }
   });
 
-  it("extracts OIDC values and errors", () => {
+  it("extracts OIDC values and errors, ignoring unrelated traffic", () => {
+    // extracts OIDC values and errors
     // OIDC: fragment, form_post and token response; opaque tokens and codes carry no raw value
     {
       const { items } = extractFromHarText(read("oidc-code-id-token"));
@@ -73,59 +104,7 @@ describe("extractFromHarText", () => {
       ]);
       expect(items[0]!.raw).toBe("access_denied");
     }
-  });
-
-  it("tolerates junk and never echoes malformed content", () => {
-    // malformed or non-HAR JSON: HarParseError without echoing content
-    {
-      const secret = "patrizia.exampleton@example.com";
-      for (const text of [`{"log": {"entries": [ "${secret}"`, `{"${secret}": 1}`, `[1,2]`]) {
-        try {
-          extractFromHarText(text);
-          expect.unreachable();
-        } catch (err) {
-          expect(err).toBeInstanceOf(HarParseError);
-          expect(String((err as Error).message)).not.toContain("patrizia");
-        }
-      }
-    }
-    // noise only: nothing extracted
-    expect(extractFromHarText(read("noise")).items).toEqual([]);
-    // tolerates junk entries and missing fields
-    {
-      const har = JSON.stringify({ log: { entries: [null, 1, {}, { request: {} }, { request: { url: "not a url" } }] } });
-      expect(extractFromHarText(har)).toEqual({ entriesScanned: 5, items: [], truncated: false });
-    }
-  });
-});
-
-describe("decodeSamlParam", () => {
-  const xml = "<samlp:AuthnRequest ID=\"_x\"/>";
-  it("decodeSamlParam decodes every SAML encoding and rejects the rest", () => {
-    // decodes plain base64, DEFLATE base64, and base64 whose + became spaces
-    {
-      expect(decodeSamlParam(Buffer.from(xml).toString("base64"))).toBe(xml);
-      expect(decodeSamlParam(deflateRawSync(Buffer.from(xml)).toString("base64"))).toBe(xml);
-      const withPlus = Buffer.from("<a>ûï¿</a>").toString("base64");
-      expect(withPlus).toMatch(/[+/]/);
-      expect(decodeSamlParam(withPlus.replace(/\+/g, " "))).toBe("<a>ûï¿</a>");
-    }
-    // returns null for non-SAML values
-    expect(decodeSamlParam("not base64 !!")).toBeNull();
-    expect(decodeSamlParam(Buffer.from("hello").toString("base64"))).toBeNull();
-  });
-});
-
-const harOf = (entries: unknown[]) => JSON.stringify({ log: { entries } });
-const get = (url: string, status = 200, response: Record<string, unknown> = {}, extra: Record<string, unknown> = {}) => ({
-  startedDateTime: "2026-11-15T10:00:00.000Z",
-  request: { method: "GET", url, headers: [] },
-  response: { status, headers: [], content: { mimeType: "text/html" }, ...response },
-  ...extra,
-});
-
-describe("extractFromHarText false positives and edge cases", () => {
-  it("ignores unrelated sites and API noise", () => {
+    // ignores unrelated sites and API noise
     // ignores code/error/state and API tokens on unrelated sites
     {
       const fakeJwt = "eyJhbGciOiJub25lIn0.eyJ4IjoxfQ.sig";
@@ -173,36 +152,30 @@ describe("extractFromHarText false positives and edge cases", () => {
     }
   });
 
-  it("recovers the SAML response from awkward captures", () => {
-    // prefers the decodable exact-case SAMLResponse over an odd-case duplicate
+  it("tolerates junk, enforces limits, decodes every SAML encoding and masks URLs", () => {
+    // tolerates junk and enforces limits
+    // tolerates junk and never echoes malformed content
+    // malformed or non-HAR JSON: HarParseError without echoing content
     {
-      const xml = "<samlp:Response/>";
-      const body = `samlresponse=junk&SAMLResponse=${encodeURIComponent(Buffer.from(xml).toString("base64"))}`;
-      const { items } = extractFromHarText(
-        harOf([
-          {
-            request: { method: "POST", url: "https://sp.example.com/acs", postData: { mimeType: "application/x-www-form-urlencoded", text: body } },
-            response: { status: 302 },
-          },
-        ]),
-      );
-      expect(items[0]!.raw).toBe(xml);
+      const secret = "patrizia.exampleton@example.com";
+      for (const text of [`{"log": {"entries": [ "${secret}"`, `{"${secret}": 1}`, `[1,2]`]) {
+        try {
+          extractFromHarText(text);
+          expect.unreachable();
+        } catch (err) {
+          expect(err).toBeInstanceOf(HarParseError);
+          expect(String((err as Error).message)).not.toContain("patrizia");
+        }
+      }
     }
-    // reads an IdP auto-post form when the ACS POST body is missing
+    // noise only: nothing extracted
+    expect(extractFromHarText(read("noise")).items).toEqual([]);
+    // tolerates junk entries and missing fields
     {
-      const b64 = Buffer.from("<samlp:Response/>").toString("base64");
-      const { items } = extractFromHarText(
-        harOf([
-          get("https://dev-1.okta.com/app/x/sso/saml", 200, {
-            content: { mimeType: "text/html", text: `<form><input type="hidden" name="SAMLResponse" value="${b64}"/></form>` },
-          }),
-        ]),
-      );
-      expect(items.map((i) => [i.kind, i.source, i.binding, i.raw])).toEqual([["saml_response", "response", "post", "<samlp:Response/>"]]);
+      const har = JSON.stringify({ log: { entries: [null, 1, {}, { request: {} }, { request: { url: "not a url" } }] } });
+      expect(extractFromHarText(har)).toEqual({ entriesScanned: 5, items: [], truncated: false });
     }
-  });
-
-  it("limits item count and inflated size", () => {
+    // limits item count and inflated size
     // caps items and flags truncation
     {
       const entries = Array.from({ length: 250 }, (_, i) =>
@@ -217,11 +190,20 @@ describe("extractFromHarText false positives and edge cases", () => {
       const big = deflateRawSync(Buffer.from(`<a>${"x".repeat(2 * 1024 * 1024)}</a>`)).toString("base64");
       expect(decodeSamlParam(big)).toBeNull();
     }
-  });
-});
-
-describe("maskHarUrl", () => {
-  it("maskHarUrl masks everything personal or secret", () => {
+    // decodes every SAML encoding and masks URLs
+    // decodeSamlParam decodes every SAML encoding and rejects the rest
+    // decodes plain base64, DEFLATE base64, and base64 whose + became spaces
+    {
+      expect(decodeSamlParam(Buffer.from(xml).toString("base64"))).toBe(xml);
+      expect(decodeSamlParam(deflateRawSync(Buffer.from(xml)).toString("base64"))).toBe(xml);
+      const withPlus = Buffer.from("<a>ûï¿</a>").toString("base64");
+      expect(withPlus).toMatch(/[+/]/);
+      expect(decodeSamlParam(withPlus.replace(/\+/g, " "))).toBe("<a>ûï¿</a>");
+    }
+    // returns null for non-SAML values
+    expect(decodeSamlParam("not base64 !!")).toBeNull();
+    expect(decodeSamlParam(Buffer.from("hello").toString("base64"))).toBeNull();
+    // maskHarUrl masks everything personal or secret
     // masks query and fragment values except structural parameters, and drops URL credentials
     {
       const out = maskHarUrl(
@@ -253,4 +235,12 @@ describe("maskHarUrl", () => {
     expect(maskHarUrl("com.example.app:/cb?code=XYZ")).toBe("com.example.app:***");
     expect(maskHarUrl("data:text/html,secret")).toBe("data:***");
   });
+});
+
+const harOf = (entries: unknown[]) => JSON.stringify({ log: { entries } });
+const get = (url: string, status = 200, response: Record<string, unknown> = {}, extra: Record<string, unknown> = {}) => ({
+  startedDateTime: "2026-11-15T10:00:00.000Z",
+  request: { method: "GET", url, headers: [] },
+  response: { status, headers: [], content: { mimeType: "text/html" }, ...response },
+  ...extra,
 });

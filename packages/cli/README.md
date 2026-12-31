@@ -25,10 +25,10 @@ git clone https://github.com/andresbeltre/sso-integration-agent.git
 cd sso-integration-agent
 npm install
 npm run build
-node packages/cli/dist/index.js audit --help
+node packages/cli/dist/bin/index.js audit --help
 ```
 
-Everywhere below, replace `sso-integration-agent` with `node <repo>/packages/cli/dist/index.js` when running from source.
+Everywhere below, replace `sso-integration-agent` with `node <repo>/packages/cli/dist/bin/index.js` when running from source.
 
 ## Configure
 
@@ -120,7 +120,7 @@ sso-integration-agent audit -i saml-response.xml --json > report.json
 The repository's fixtures work as inputs, for example (from the repo root):
 
 ```bash
-node packages/cli/dist/index.js audit -i fixtures/saml-response-broken.xml \
+node packages/cli/dist/bin/index.js audit -i fixtures/saml-response-broken.xml \
   --idp-metadata fixtures/idp-metadata.xml --sp-metadata fixtures/sp-metadata.xml
 ```
 

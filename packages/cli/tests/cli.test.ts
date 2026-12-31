@@ -135,30 +135,34 @@ describe("runAudit privacy", () => {
     }
   });
 
-  it("--no-mask warns and sends real values, still never raw content", async () => {
-    const r = await run({ ...files, mask: false }, auditScript());
-    expect(r.code).toBe(0);
-    expect(r.err).toContain(NO_MASK_WARNING);
-    expect(r.sent).toContain("masking is off");
-    expect(r.sent).toContain("Jane.Doe@Contoso.com");
-    expect(r.sent).not.toContain("<saml:Assertion");
-    expect(r.sent).not.toContain("SIGVALUEzzz123");
-    expect(r.out).toContain("Jane.Doe@Contoso.com");
-  });
-
-  it("ignores SSO_INTEGRATION_AGENT_MASK: masking stays on without --no-mask", async () => {
-    const prev = process.env["SSO_INTEGRATION_AGENT_MASK"];
-    process.env["SSO_INTEGRATION_AGENT_MASK"] = "off";
-    try {
-      const r = await run(files, auditScript());
-      assertNoSecrets(r.sent);
-    } finally {
-      if (prev === undefined) delete process.env["SSO_INTEGRATION_AGENT_MASK"];
-      else process.env["SSO_INTEGRATION_AGENT_MASK"] = prev;
+  it("masking follows --no-mask only, never SSO_INTEGRATION_AGENT_MASK", async () => {
+    // --no-mask warns and sends real values, still never raw content
+    {
+      const r = await run({ ...files, mask: false }, auditScript());
+      expect(r.code).toBe(0);
+      expect(r.err).toContain(NO_MASK_WARNING);
+      expect(r.sent).toContain("masking is off");
+      expect(r.sent).toContain("Jane.Doe@Contoso.com");
+      expect(r.sent).not.toContain("<saml:Assertion");
+      expect(r.sent).not.toContain("SIGVALUEzzz123");
+      expect(r.out).toContain("Jane.Doe@Contoso.com");
+    }
+    // ignores SSO_INTEGRATION_AGENT_MASK: masking stays on without --no-mask
+    {
+      const prev = process.env["SSO_INTEGRATION_AGENT_MASK"];
+      process.env["SSO_INTEGRATION_AGENT_MASK"] = "off";
+      try {
+        const r = await run(files, auditScript());
+        assertNoSecrets(r.sent);
+      } finally {
+        if (prev === undefined) delete process.env["SSO_INTEGRATION_AGENT_MASK"];
+        else process.env["SSO_INTEGRATION_AGENT_MASK"] = prev;
+      }
     }
   });
 
-  it("--image warns, and refuses a non-image", async () => {
+  it("refuses bad input and warns about images", async () => {
+    // --image warns, and refuses a non-image
     // --image sends an image block first and warns
     {
       const png = join(dir, "error.png");
@@ -187,9 +191,7 @@ describe("runAudit privacy", () => {
       expect(r.err).toContain("not a PNG, JPEG, GIF or WebP");
       expect(r.client.calls).toHaveLength(0);
     }
-  });
-
-  it("handles conflicting, missing and unreadable input", async () => {
+    // handles conflicting, missing and unreadable input
     // sends --issuer/--audience as given and warns when -i and --text are both set
     {
       const r = await run(

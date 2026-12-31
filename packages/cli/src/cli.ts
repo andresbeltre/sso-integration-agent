@@ -12,7 +12,6 @@ export interface AuditOptions extends InputOptions {
 }
 
 export interface AuditIO {
-  /** Injected in tests; defaults to a real Anthropic client. */
   client?: AgentClient;
   out: (s: string) => void;
   err: (s: string) => void;
@@ -53,11 +52,7 @@ function apiErrorMessage(err: unknown): string[] {
   return [chalk.red(`\n  Agent error: ${message}\n`)];
 }
 
-/**
- * One `sso-integration-agent audit` run. Loads every input into one local session, runs
- * the agent on artifact ids, and prints the report unmasked (real values appear
- * only in this terminal). Returns the process exit code.
- */
+/** Runs one audit and returns the exit code. Real values appear only in the report printed here. */
 export async function runAudit(opts: AuditOptions, io: AuditIO): Promise<number> {
   // The CLI's opt-out is --no-mask; SSO_INTEGRATION_AGENT_MASK (the MCP server option) is not consulted.
   const session = createSession({ mask: opts.mask });

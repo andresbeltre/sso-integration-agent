@@ -46,11 +46,7 @@ function nearMiss(a: string, b: string): boolean {
   return a !== b && n(a) === n(b);
 }
 
-/**
- * Check the app's values before anyone types them into a console: vendor rules
- * stated in the guide's sources, plus protocol checks that catch the mismatches
- * SSO Integration Agent's catalog sees most after go-live.
- */
+/** Vendor rules from the guide's sources, plus protocol checks for the most common mismatches. */
 export function preflight(
   guide: SetupGuide,
   app: AppSpec,

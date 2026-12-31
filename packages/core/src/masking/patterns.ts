@@ -1,6 +1,3 @@
-// Pattern-based detection of personal data in free text.
-// Deliberately conservative: OIDs (urn:oid:2.5.4.42) and timestamps (10:00:00) must survive.
-
 const EMAIL_RE = /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+/g;
 
 // Four dotted octets; not part of a longer dotted number and not an OID.
@@ -39,19 +36,20 @@ function maskIpAndPhone(
   onMatch: (kind: "email" | "ip" | "phone", raw: string) => string,
 ): string {
   // A bare dotted number right after Name=" is an attribute OID, not an address.
-  let out = segment.replace(IPV4_RE, (m, ...rest) => {
+  let out = !segment.includes(".") ? segment : segment.replace(IPV4_RE, (m, ...rest) => {
     const offset = rest[rest.length - 2] as number;
     return NAME_ATTR_BEFORE_RE.test(segment.slice(0, offset)) ? m : onMatch("ip", m);
   });
-  out = out.replace(IPV6_RE, (m) => (isIpv6(m) ? onMatch("ip", m) : m));
-  return out.replace(PHONE_RE, (m) => onMatch("phone", m));
+  if (out.includes(":")) out = out.replace(IPV6_RE, (m) => (isIpv6(m) ? onMatch("ip", m) : m));
+  return !out.includes("+") ? out : out.replace(PHONE_RE, (m) => onMatch("phone", m));
 }
 
 export function maskPatterns(
   text: string,
   onMatch: (kind: "email" | "ip" | "phone", raw: string) => string,
 ): string {
-  const withEmails = text.replace(EMAIL_RE, (m) => onMatch("email", m));
+  const withEmails = text.includes("@") ? text.replace(EMAIL_RE, (m) => onMatch("email", m)) : text;
+  if (!withEmails.includes(":")) return maskIpAndPhone(withEmails, onMatch);
   let out = "";
   let last = 0;
   for (const span of withEmails.matchAll(PROTECTED_SPAN_RE)) {

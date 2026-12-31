@@ -19,7 +19,8 @@ describe("verifySaml", () => {
   const idpMetadata = parseIdpMetadata(read("okta/idp-metadata.xml"));
   const spMetadata = parseSpMetadata(read("okta/sp-metadata.xml"));
 
-  it("SAML: ready, working or incomplete", () => {
+  it("SAML: verdicts, certificate dates and validity window", () => {
+    // SAML: ready, working or incomplete
     // is ready-to-test with only metadata, and working with a good response
     {
       const pre = verifySaml({ expectedSpEntityId: ENTITY, expectedAcsUrl: ACS, idpMetadata, spMetadata });
@@ -32,6 +33,28 @@ describe("verifySaml", () => {
     }
     // is incomplete with nothing to check
     expect(verifySaml({}).verdict).toBe("incomplete");
+    // SAML: checks certificate dates and validity window
+    // fails an expired certificate and warns before expiry
+    {
+      const cert = verifySaml({ idpMetadata }).checks.find((c) => c.id.startsWith("idp-signing-cert"))!;
+      const to = new Date(cert.detail.match(/to (\d{4}-\d{2}-\d{2})/)![1]!);
+      const later = verifySaml({ idpMetadata, now: new Date(to.getTime() + 2 * 86400000) });
+      expect(later.checks.find((c) => c.id.startsWith("idp-signing-cert"))?.status).toBe("fail");
+      const soon = verifySaml({ idpMetadata, now: new Date(to.getTime() - 10 * 86400000) });
+      expect(soon.checks.find((c) => c.id.startsWith("idp-signing-cert"))?.status).toBe("warn");
+    }
+    // warns on a validity window longer than a day
+    {
+      const xml = read("okta/saml-response.xml");
+      const r = verifySaml({ response: parseSamlXml(xml) });
+      const c = byId(r, "response-validity")!;
+      const nb = xml.match(/NotBefore="([^"]+)"/)![1]!;
+      const noa = xml.match(/NotOnOrAfter="([^"]+)"/)![1]!;
+      const long = (Date.parse(noa) - Date.parse(nb)) / 60000 > 24 * 60;
+      expect(c.status).toBe(long ? "warn" : "pass");
+      const short = xml.replace(/NotOnOrAfter="[^"]+"/g, `NotOnOrAfter="${new Date(Date.parse(nb) + 5 * 60000).toISOString()}"`);
+      expect(byId(verifySaml({ response: parseSamlXml(short) }), "response-validity")?.status).toBe("pass");
+    }
   });
   it("SAML: fails every value that disagrees", () => {
     // fails a trailing-slash audience and says it is a near miss
@@ -67,29 +90,6 @@ describe("verifySaml", () => {
     {
       const xml = read("okta/saml-response.xml").replace(/status:Success/, "status:Responder");
       expect(byId(verifySaml({ response: parseSamlXml(xml) }), "response-status")?.status).toBe("fail");
-    }
-  });
-  it("SAML: checks certificate dates and validity window", () => {
-    // fails an expired certificate and warns before expiry
-    {
-      const cert = verifySaml({ idpMetadata }).checks.find((c) => c.id.startsWith("idp-signing-cert"))!;
-      const to = new Date(cert.detail.match(/to (\d{4}-\d{2}-\d{2})/)![1]!);
-      const later = verifySaml({ idpMetadata, now: new Date(to.getTime() + 2 * 86400000) });
-      expect(later.checks.find((c) => c.id.startsWith("idp-signing-cert"))?.status).toBe("fail");
-      const soon = verifySaml({ idpMetadata, now: new Date(to.getTime() - 10 * 86400000) });
-      expect(soon.checks.find((c) => c.id.startsWith("idp-signing-cert"))?.status).toBe("warn");
-    }
-    // warns on a validity window longer than a day
-    {
-      const xml = read("okta/saml-response.xml");
-      const r = verifySaml({ response: parseSamlXml(xml) });
-      const c = byId(r, "response-validity")!;
-      const nb = xml.match(/NotBefore="([^"]+)"/)![1]!;
-      const noa = xml.match(/NotOnOrAfter="([^"]+)"/)![1]!;
-      const long = (Date.parse(noa) - Date.parse(nb)) / 60000 > 24 * 60;
-      expect(c.status).toBe(long ? "warn" : "pass");
-      const short = xml.replace(/NotOnOrAfter="[^"]+"/g, `NotOnOrAfter="${new Date(Date.parse(nb) + 5 * 60000).toISOString()}"`);
-      expect(byId(verifySaml({ response: parseSamlXml(short) }), "response-validity")?.status).toBe("pass");
     }
   });
 });
@@ -135,7 +135,8 @@ describe("verifyOidc", () => {
 
 describe("verify_integration tool", () => {
   const session = () => createSession({ allowedRoots: null, env: {} });
-  it("verify_integration reads its inputs and refuses the wrong protocol", async () => {
+  it("verify_integration reads its inputs, refuses the wrong protocol and echoes no subject", async () => {
+    // verify_integration reads its inputs and refuses the wrong protocol
     // reads files by path and returns their artifact ids
     {
       const r = await executeTool("verify_integration", {
@@ -172,13 +173,14 @@ describe("verify_integration tool", () => {
       const r = await executeTool("verify_integration", { protocol: "oidc", idp_metadata_path: fx("okta/idp-metadata.xml") }, { session: session() });
       expect(r.success).toBe(false);
     }
-  });
-  it("never echoes the NameID or token subject", async () => {
-    const r = await executeTool("verify_integration", {
-      protocol: "oidc", id_token_path: fx("okta/id-token.jwt"), client_id: "0oa4fakeclient7TestAB5d7",
-    }, { session: session() });
-    const json = JSON.stringify(r);
-    expect(json).not.toContain("samuel.okafor");
-    expect(json).not.toContain("00u4fakeuser7TestAB5d7");
+    // never echoes the NameID or token subject
+    {
+      const r = await executeTool("verify_integration", {
+        protocol: "oidc", id_token_path: fx("okta/id-token.jwt"), client_id: "0oa4fakeclient7TestAB5d7",
+      }, { session: session() });
+      const json = JSON.stringify(r);
+      expect(json).not.toContain("samuel.okafor");
+      expect(json).not.toContain("00u4fakeuser7TestAB5d7");
+    }
   });
 });

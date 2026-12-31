@@ -2,6 +2,10 @@ import { describe, it, expect } from "vitest";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { renderCoverageDoc } from "../../../scripts/gen-coverage-doc.mjs";
+import { renderSetupDoc } from "../../../scripts/gen-setup-doc.mjs";
+import { listCoverage } from "../src/catalog/coverage.js";
+import { SETUP_GUIDES } from "../src/setup/index.js";
 
 // Every relative link in the repo's Markdown (outside docs/superpowers, which holds
 // historical plans) must point to an existing file, and #anchors into Markdown files
@@ -49,7 +53,13 @@ function links(file: string): string[] {
   return [...text.matchAll(/\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g)].map((m) => m[1]!);
 }
 
-describe("documentation links", () => {
+describe("docs", () => {
+  it("generated docs are up to date (npm run docs:coverage, npm run docs:setup)", () => {
+    const doc = (name: string) => readFileSync(path.join(ROOT, "docs", name), "utf8");
+    expect(doc("idp-coverage.md")).toBe((renderCoverageDoc as (r: unknown) => string)(listCoverage()));
+    expect(doc("setup-coverage.md")).toBe((renderSetupDoc as (g: unknown) => string)(SETUP_GUIDES));
+  });
+
   const files = markdownFiles(ROOT);
 
   it("relative links and anchors resolve in every doc", () => {

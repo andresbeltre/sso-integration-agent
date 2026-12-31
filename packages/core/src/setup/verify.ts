@@ -27,10 +27,8 @@ export interface VerificationResult {
   next: string[];
 }
 
-/** Certificates expiring within this many days get a warning. */
 export const CERT_WARN_DAYS = 30;
 const DAY_MS = 24 * 60 * 60 * 1000;
-/** Assertion validity windows longer than this get a warning. */
 export const MAX_WINDOW_MINUTES = 24 * 60;
 
 function sameExceptSlashOrCase(a: string, b: string): boolean {
@@ -72,8 +70,6 @@ function summarize(
   return { protocol, stage: postLogin ? "post-login" : "pre-login", verdict, counts, checks, next };
 }
 
-// ── SAML ──────────────────────────────────────────────────────────────────────
-
 export interface SamlVerifyInput {
   idp?: VendorIdp;
   expectedSpEntityId?: string;
@@ -93,7 +89,6 @@ export function verifySaml(input: SamlVerifyInput): VerificationResult {
   const entityId = input.expectedSpEntityId ?? sp?.entityId ?? undefined;
   const acsUrl = input.expectedAcsUrl ?? undefined;
 
-  // IdP metadata
   if (!idp) {
     add({ id: "idp-metadata", status: "skip", title: "IdP metadata", detail: "No IdP metadata given. Export it from the IdP console (see the plan's handoff values) to check endpoints and the signing certificate." });
   } else {
@@ -133,7 +128,6 @@ export function verifySaml(input: SamlVerifyInput): VerificationResult {
     });
   }
 
-  // SP metadata
   if (sp) {
     if (input.expectedSpEntityId && sp.entityId)
       add(sp.entityId === input.expectedSpEntityId
@@ -145,7 +139,6 @@ export function verifySaml(input: SamlVerifyInput): VerificationResult {
         : { id: "sp-acs", status: "fail", title: "ACS URL agrees", detail: `${acsUrl} is not among the SP metadata's ACS URLs (${sp.acsServices.map((s) => s.location).join(", ")}).`, fixSide: "idp-or-sp" });
   }
 
-  // SAML response from a real sign-in
   if (response) {
     if (response.parseErrors.length > 0)
       add({ id: "response-parse", status: "fail", title: "SAML response parses", detail: response.parseErrors.join("; ") });
@@ -212,8 +205,6 @@ export function verifySaml(input: SamlVerifyInput): VerificationResult {
     : ["Sign in to the app as an assigned test user, capture the SAML response (SAML-tracer, or a HAR passed to extract_from_har), and run verify_integration again with it."];
   return summarize("saml", checks, postLogin, next);
 }
-
-// ── OIDC ──────────────────────────────────────────────────────────────────────
 
 export interface OidcDiscovery {
   issuer?: string;

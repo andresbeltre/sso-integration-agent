@@ -19,7 +19,7 @@ It runs locally in two ways: as an **MCP server** inside the AI app you already 
 > npm run check:mcp   # starts the server over stdio; prints MCP ROUNDTRIP OK (<n> tools)
 > ```
 >
-> Then point your AI app at `node /absolute/path/to/sso-integration-agent/packages/mcp/dist/stdio.js` (each [install page](#install-the-mcp-server) has the exact config), or run the CLI with `node packages/cli/dist/index.js plan ...`.
+> Then point your AI app at `node /absolute/path/to/sso-integration-agent/packages/mcp/dist/bin/stdio.js` (each [install page](#install-the-mcp-server) has the exact config), or run the CLI with `node packages/cli/dist/bin/index.js plan ...`.
 
 ## Where it fits in an SSO integration
 
@@ -254,9 +254,9 @@ Node.js 20 or later.
 
 ```bash
 npm install
-npm run build              # tsc -b: emits packages/*/dist
+npm run build              # tsc -b, then bundles the two commands into packages/{cli,mcp}/dist/bin
 npm test                   # vitest, all packages; no network, no API calls
-npm run check:mcp          # build, then a stdio round trip against packages/mcp/dist/stdio.js
+npm run check:mcp          # build, then a stdio round trip against packages/mcp/dist/bin/stdio.js
 bash scripts/check-pack.sh # pack core, cli and mcp, install the tarballs in a temp project, smoke-test the bins
 npm run sync:skill         # after changing AUDIT_METHOD or SETUP_METHOD in core: regenerate the skills' method blocks
 npm run docs:coverage      # after changing the catalog: regenerate docs/idp-coverage.md

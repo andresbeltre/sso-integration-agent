@@ -31,7 +31,8 @@ function textOf(result: Awaited<ReturnType<Client["getPrompt"]>>): string {
 }
 
 describe("mcp prompts", () => {
-  it("each prompt names its inputs and tools", async () => {
+  it("each prompt names its inputs and tools, and blank options are ignored", async () => {
+    // each prompt names its inputs and tools
     // lists the flow prompts
     {
       const { prompts } = await client.listPrompts();
@@ -93,9 +94,19 @@ describe("mcp prompts", () => {
       expect(text).toContain("Okta System Log");
       expect(text).toContain("collect_evidence_instructions");
     }
+    // whitespace-only optional args are treated as absent
+    {
+      const triage = JSON.stringify(renderPrompt("triage_screenshot", { details: "   " }));
+      expect(triage).not.toContain("Details from the user");
+      const audit = JSON.stringify(renderPrompt("audit_files", { paths: "/x", context: "  " }));
+      expect(audit).not.toContain("Context from the user");
+      const ev = JSON.stringify(renderPrompt("next_evidence", { situation: " ", idp: "\t" }));
+      expect(ev).not.toContain("What is known");
+    }
   });
 
-  it("bad prompt requests are errors", async () => {
+  it("bad requests are errors and privacy wording fits the tools", async () => {
+    // bad prompt requests are errors
     // audit_files with missing or unusable paths is an error
     await expect(client.getPrompt({ name: "audit_files" })).rejects.toMatchObject({ code: -32602 });
     for (const paths of [",", "\n", " , \n "]) {
@@ -105,9 +116,7 @@ describe("mcp prompts", () => {
     }
     // unknown prompt is an error
     await expect(client.getPrompt({ name: "nope" })).rejects.toMatchObject({ code: -32602 });
-  });
-
-  it("privacy wording depends on load_artifact", () => {
+    // privacy wording depends on load_artifact
     // audit_files asks for confirmation before reading only without load_artifact
     {
       const text = JSON.stringify(renderPrompt("audit_files", { paths: "/x" }, new Set(["lookup_error_code"])));
@@ -125,14 +134,5 @@ describe("mcp prompts", () => {
       expect(without).toContain("AI provider");
       expect(without).toContain("Authorization");
     }
-  });
-
-  it("whitespace-only optional args are treated as absent", () => {
-    const triage = JSON.stringify(renderPrompt("triage_screenshot", { details: "   " }));
-    expect(triage).not.toContain("Details from the user");
-    const audit = JSON.stringify(renderPrompt("audit_files", { paths: "/x", context: "  " }));
-    expect(audit).not.toContain("Context from the user");
-    const ev = JSON.stringify(renderPrompt("next_evidence", { situation: " ", idp: "\t" }));
-    expect(ev).not.toContain("What is known");
   });
 });

@@ -1,6 +1,4 @@
-import { XMLParser } from "fast-xml-parser";
-
-// ── Result types ──────────────────────────────────────────────────────────────
+import { xmlParser } from "./xml.js";
 
 export interface SamlService {
   binding: string;
@@ -35,9 +33,7 @@ export interface ParsedSpMetadata {
   parseErrors: string[];
 }
 
-// ── XML parser config ─────────────────────────────────────────────────────────
-
-const ALWAYS_ARRAY = new Set([
+const parseXml = xmlParser([
   "KeyDescriptor",
   "SingleSignOnService",
   "SingleLogoutService",
@@ -46,17 +42,6 @@ const ALWAYS_ARRAY = new Set([
   "RequestedAttribute",
   "AttributeConsumingService",
 ]);
-
-const parser = new XMLParser({
-  ignoreAttributes: false,
-  attributeNamePrefix: "@_",
-  removeNSPrefix: true,
-  parseAttributeValue: false,
-  trimValues: true,
-  isArray: (name) => ALWAYS_ARRAY.has(name),
-});
-
-// ── Helpers ───────────────────────────────────────────────────────────────────
 
 function getText(val: unknown): string | null {
   if (val === null || val === undefined) return null;
@@ -68,7 +53,6 @@ function getText(val: unknown): string | null {
   return null;
 }
 
-/** Extract X509Certificate strings from KeyDescriptor[] nodes */
 function extractCerts(
   keyDescriptors: unknown[],
   useFilter?: "signing" | "encryption"
@@ -98,15 +82,12 @@ function parseService(node: Record<string, unknown>): SamlService {
   return svc;
 }
 
-// ── Public API ────────────────────────────────────────────────────────────────
-
-/** Parse an IdP metadata XML document. Never throws. */
 export function parseIdpMetadata(xml: string): ParsedIdpMetadata {
   const errors: string[] = [];
   let parsed: Record<string, unknown>;
 
   try {
-    parsed = parser.parse(xml) as Record<string, unknown>;
+    parsed = parseXml(xml) as Record<string, unknown>;
   } catch (err) {
     return {
       entityId: null, ssoServices: [], sloServices: [],
@@ -157,13 +138,12 @@ export function parseIdpMetadata(xml: string): ParsedIdpMetadata {
   };
 }
 
-/** Parse an SP metadata XML document. Never throws. */
 export function parseSpMetadata(xml: string): ParsedSpMetadata {
   const errors: string[] = [];
   let parsed: Record<string, unknown>;
 
   try {
-    parsed = parser.parse(xml) as Record<string, unknown>;
+    parsed = parseXml(xml) as Record<string, unknown>;
   } catch (err) {
     return {
       entityId: null, acsServices: [], sloServices: [],
@@ -203,7 +183,6 @@ export function parseSpMetadata(xml: string): ParsedSpMetadata {
   const sloRaw = (spDescriptor?.["SingleLogoutService"] as unknown[]) ?? [];
   const nameIdRaw = (spDescriptor?.["NameIDFormat"] as unknown[]) ?? [];
 
-  // Requested attributes come from AttributeConsumingService
   const attrServices = (spDescriptor?.["AttributeConsumingService"] as unknown[]) ?? [];
   const requiredAttributes: ParsedSpMetadata["requiredAttributes"] = [];
   for (const svc of attrServices) {

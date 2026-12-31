@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { it, expect } from "vitest";
 import { readFileSync } from "fs";
 import { resolve, dirname } from "path";
 import { fileURLToPath } from "url";
@@ -10,7 +10,8 @@ const fixture = (name: string) =>
 
 const EMAIL_FORMAT = "urn:oasis:names:tc:SAML:1.1:nameid-format:emailAddress";
 
-it("parses IdP and SP metadata", () => {
+it("parses IdP and SP metadata and reports bad files", () => {
+  // parses IdP and SP metadata
   // parseIdpMetadata extracts entity ID, endpoints, NameID formats and certificate
   {
     const r = parseIdpMetadata(fixture("idp-metadata.xml"));
@@ -37,23 +38,20 @@ it("parses IdP and SP metadata", () => {
     const required = r.requiredAttributes.filter((a) => a.isRequired).map((a) => a.friendlyName);
     expect(required).toEqual(expect.arrayContaining(["email", "firstName", "lastName"]));
   }
+  // returns errors for invalid or incomplete metadata
+  // returns error for completely invalid XML
+  {
+    const result = parseIdpMetadata("this is not xml at all");
+    expect(result.parseErrors.length).toBeGreaterThan(0);
+  }
+  // returns error when IDPSSODescriptor is missing
+  {
+    const result = parseIdpMetadata(
+      `<md:EntityDescriptor xmlns:md="urn:oasis:names:tc:SAML:2.0:metadata" entityID="https://sp.example.com">
+        <md:SPSSODescriptor/>
+      </md:EntityDescriptor>`
+    );
+    expect(result.parseErrors.some((e) => e.includes("IDPSSODescriptor"))).toBe(true);
+  }
 });
 
-describe("parseIdpMetadata — error handling", () => {
-  it("returns errors for invalid or incomplete metadata", () => {
-    // returns error for completely invalid XML
-    {
-      const result = parseIdpMetadata("this is not xml at all");
-      expect(result.parseErrors.length).toBeGreaterThan(0);
-    }
-    // returns error when IDPSSODescriptor is missing
-    {
-      const result = parseIdpMetadata(
-        `<md:EntityDescriptor xmlns:md="urn:oasis:names:tc:SAML:2.0:metadata" entityID="https://sp.example.com">
-          <md:SPSSODescriptor/>
-        </md:EntityDescriptor>`
-      );
-      expect(result.parseErrors.some((e) => e.includes("IDPSSODescriptor"))).toBe(true);
-    }
-  });
-});

@@ -68,13 +68,13 @@ Then use `node` and the absolute path in either config:
   "mcpServers": {
     "sso-integration-agent": {
       "command": "node",
-      "args": ["/Users/you/sso-integration-agent/packages/mcp/dist/stdio.js"]
+      "args": ["/Users/you/sso-integration-agent/packages/mcp/dist/bin/stdio.js"]
     }
   }
 }
 ```
 
-With Gemini CLI: `gemini mcp add --scope user sso-integration-agent node "$PWD/packages/mcp/dist/stdio.js"`.
+With Gemini CLI: `gemini mcp add --scope user sso-integration-agent node "$PWD/packages/mcp/dist/bin/stdio.js"`.
 
 ## Which files it can read
 

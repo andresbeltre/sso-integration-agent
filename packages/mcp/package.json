@@ -17,7 +17,7 @@
   },
   "type": "module",
   "bin": {
-    "sso-integration-agent-mcp": "dist/stdio.js"
+    "sso-integration-agent-mcp": "dist/bin/stdio.js"
   },
   "exports": {
     ".": {
@@ -34,12 +34,13 @@
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",
-    "@sso-integration-agent/core": "0.1.0"
+    "@sso-integration-agent/core": "0.1.0",
+    "fast-xml-parser": "^4.5.3"
   },
   "publishConfig": {
     "access": "public"
   },
   "scripts": {
-    "prepublishOnly": "tsc -b"
+    "prepublishOnly": "tsc -b && node ../../scripts/bundle.mjs mcp"
   }
 }

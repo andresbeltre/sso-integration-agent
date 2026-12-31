@@ -15,7 +15,7 @@ if (!bin || !Number.isInteger(expected) || expected < 1) {
   process.exit(2);
 }
 
-// A .js path (e.g. packages/mcp/dist/stdio.js from a source build, not executable) runs under node.
+// A .js path (e.g. packages/mcp/dist/bin/stdio.js from a source build, not executable) runs under node.
 const [cmd, cmdArgs] = bin.endsWith(".js") ? [process.execPath, [bin]] : [bin, []];
 const child = spawn(cmd, cmdArgs, { stdio: ["pipe", "pipe", "pipe"] });
 let stderrBuf = "";

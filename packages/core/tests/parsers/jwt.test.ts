@@ -13,7 +13,8 @@ const PAST_EXP   = Math.floor(Date.now() / 1000) - 3600;  // 1 hour ago
 const NOW_IAT    = Math.floor(Date.now() / 1000) - 60;
 
 describe("decodeJwt", () => {
-  it("decodes claims and expiry", () => {
+  it("decodes claims and expiry, and reports malformed tokens", () => {
+    // decodes claims and expiry
     // decodes the header, claims and expiry of a valid token
     {
       const r = decodeJwt(makeJwt({
@@ -52,9 +53,7 @@ describe("decodeJwt", () => {
       const token = makeJwt({ aud: ["api://app1", "api://app2"], exp: FUTURE_EXP });
       expect(Array.isArray(decodeJwt(token).payload.aud)).toBe(true);
     }
-  });
-
-  it("returns an error for non-JWT input and malformed base64url", () => {
+    // returns an error for non-JWT input and malformed base64url
     expect(decodeJwt("not.a.jwt.with.too.many.dots").decodeError).toBeTruthy();
     expect(decodeJwt("!!!.!!!.!!!").decodeError).toBeTruthy();
   });

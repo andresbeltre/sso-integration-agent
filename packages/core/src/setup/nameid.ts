@@ -1,4 +1,3 @@
-/** SAML NameID formats, with the short names people type. */
 export const NAME_ID_FORMATS: Record<string, string> = {
   emailaddress: "urn:oasis:names:tc:SAML:1.1:nameid-format:emailAddress",
   email: "urn:oasis:names:tc:SAML:1.1:nameid-format:emailAddress",

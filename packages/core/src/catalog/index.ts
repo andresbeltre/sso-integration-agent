@@ -21,6 +21,8 @@ export const CATALOG: readonly CatalogEntry[] = [
 ];
 
 const VENDOR_IDPS: VendorIdp[] = ["entra", "okta", "google", "adfs", "ping"];
+const keysOf = (e: CatalogEntry): string[] => [e.code, ...(e.aliases ?? [])].map((k) => k.toLowerCase());
+const INDEX = CATALOG.map((entry) => ({ entry, keys: keysOf(entry) }));
 const URN_RE = /urn:oasis:names:tc:SAML:2\.0:status:[A-Za-z]+/gi;
 const EVENT_RE = /\bEvent(?:\s+ID)?:?\s*(\d{3,4})\b/gi;
 
@@ -39,14 +41,8 @@ export function findEntries(code: string, idp?: IdpId): CatalogEntry[] {
   const input = code.trim().toLowerCase();
   if (!input) return [];
   const hits: CatalogEntry[] = [];
-  for (const e of CATALOG) {
-    const keys = [e.code, ...(e.aliases ?? [])].map((k) => k.toLowerCase());
-    const match = keys.some((k) => {
-      if (input === k) return true;
-      if (!input.startsWith(k)) return false;
-      return /\W/.test(input.charAt(k.length));
-    });
-    if (match) hits.push(e);
+  for (const { entry, keys } of INDEX) {
+    if (keys.some((k) => input.startsWith(k) && (input.length === k.length || /\W/.test(input.charAt(k.length))))) hits.push(entry);
   }
   return hits
     .map((e, i) => ({ e, i }))
@@ -59,15 +55,31 @@ function normaliseCode(c: string): string {
   return c;
 }
 
+const VENDOR_CODES = VENDOR_IDPS.flatMap((idp) => {
+  const re = IDP_INFO[idp].codePattern;
+  if (!re) return [];
+  const flags = re.flags.replace("g", "");
+  return [{ idp, all: new RegExp(re.source, `${flags}g`), any: new RegExp(re.source, flags), whole: new RegExp(`^(?:${re.source})$`, flags) }];
+});
+
+/** Keyed by code; `word` is the code's first word, so a scan only runs the patterns whose word is in the text. */
+const TEXT_CODES = new Map<string, { code: string; word: string; re: RegExp }>();
+for (const { entry, keys } of INDEX) {
+  if (entry.codeKind !== "oauth-error" && entry.codeKind !== "vendor-code") continue;
+  for (const key of keys) {
+    if (TEXT_CODES.has(key)) continue;
+    TEXT_CODES.set(key, { code: normaliseCode(entry.code), word: /^\w*/.exec(key)![0], re: new RegExp(`(?<![\\w])${escapeRe(key)}(?![\\w])`, "gi") });
+  }
+}
+
+const WORDS_RE = new RegExp(`\\w{${Math.min(...[...TEXT_CODES.values()].map((c) => c.word.length))},}`, "g");
+
 /** Error codes found in free text, in order of appearance, deduped. */
 export function extractErrorCodes(text: string): string[] {
   const found: { index: number; code: string }[] = [];
 
-  for (const info of Object.values(IDP_INFO)) {
-    if (!info.codePattern) continue;
-    const flags = info.codePattern.flags.includes("g") ? info.codePattern.flags : info.codePattern.flags + "g";
-    const re = new RegExp(info.codePattern.source, flags);
-    for (const m of text.matchAll(re)) found.push({ index: m.index ?? 0, code: normaliseCode(m[0]) });
+  for (const { all } of VENDOR_CODES) {
+    for (const m of text.matchAll(all)) found.push({ index: m.index, code: normaliseCode(m[0]) });
   }
 
   for (const m of text.matchAll(URN_RE)) {
@@ -81,16 +93,10 @@ export function extractErrorCodes(text: string): string[] {
     if (CATALOG.some((e) => e.code === code)) found.push({ index: m.index ?? 0, code });
   }
 
-  const seenKeys = new Set<string>();
-  for (const e of CATALOG) {
-    if (e.codeKind !== "oauth-error" && e.codeKind !== "vendor-code") continue;
-    for (const k of [e.code, ...(e.aliases ?? [])]) {
-      const key = k.toLowerCase();
-      if (seenKeys.has(key)) continue;
-      seenKeys.add(key);
-      const re = new RegExp(`(?<![\\w])${escapeRe(k)}(?![\\w])`, "gi");
-      for (const m of text.matchAll(re)) found.push({ index: m.index ?? 0, code: normaliseCode(e.code) });
-    }
+  const words = new Set(text.match(WORDS_RE)?.map((w) => w.toLowerCase()));
+  for (const { code, word, re } of TEXT_CODES.values()) {
+    if (!words.has(word)) continue;
+    for (const m of text.matchAll(re)) found.push({ index: m.index, code });
   }
 
   found.sort((a, b) => a.index - b.index);
@@ -128,21 +134,13 @@ function hostMatches(host: string, suffix: string): boolean {
 
 function detectByCode(code: string | undefined): VendorIdp | null {
   if (!code) return null;
-  for (const id of VENDOR_IDPS) {
-    const re = IDP_INFO[id].codePattern;
-    if (re && new RegExp(re.source, re.flags.replace("g", "")).test(code)) return id;
-  }
-  return null;
+  return VENDOR_CODES.find((v) => v.any.test(code))?.idp ?? null;
 }
 
 /** The vendor whose codePattern matches the whole (trimmed) code, e.g. "AADSTS70011" -> entra. */
 export function vendorOfCode(code: string): VendorIdp | null {
   const c = code.trim();
-  for (const id of VENDOR_IDPS) {
-    const re = IDP_INFO[id].codePattern;
-    if (re && new RegExp(`^(?:${re.source})$`, re.flags.replace("g", "")).test(c)) return id;
-  }
-  return null;
+  return VENDOR_CODES.find((v) => v.whole.test(c))?.idp ?? null;
 }
 
 /** Detect the IdP from a URL (host suffix, then path hint) or an error code. */

@@ -43,7 +43,7 @@ npm run check:mcp   # should print: MCP ROUNDTRIP OK (<n> tools)
     "sso-integration-agent": {
       "type": "stdio",
       "command": "node",
-      "args": ["/Users/you/sso-integration-agent/packages/mcp/dist/stdio.js"]
+      "args": ["/Users/you/sso-integration-agent/packages/mcp/dist/bin/stdio.js"]
     }
   }
 }

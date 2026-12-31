@@ -2,7 +2,8 @@ import { describe, it, expect } from "vitest";
 import { triageError, executeTool } from "../../src/index.js";
 
 describe("triageError", () => {
-  it("finds the code in noisy input and returns its entry", () => {
+  it("finds the code in noisy input; unknown codes get no invented fix", () => {
+    // finds the code in noisy input and returns its entry
     // exact code
     {
       const r = triageError({ error_code: "AADSTS50105" });
@@ -44,8 +45,7 @@ describe("triageError", () => {
       expect(r.match).toBe("exact");
       expect(r.code).toBe("urn:oasis:names:tc:SAML:2.0:status:AuthnFailed");
     }
-  });
-  it("unknown codes point to the vendor's reference and offer no fix", () => {
+    // unknown codes point to the vendor's reference and offer no fix
     // unknown code
     {
       const r = triageError({ error_code: "AADSTS99999999" });
@@ -69,8 +69,19 @@ describe("triageError", () => {
     }
     // Event number not in catalog is not extracted
     expect(triageError({ error_code: "Event ID: 9999" }).match).toBe("none");
+    // returns copies, not catalog objects (M5)
+    {
+      const a = triageError({ error_code: "AADSTS50105" });
+      a.causes.push("mutated");
+      a.fixSteps[0]!.action = "mutated";
+      const b = triageError({ error_code: "AADSTS50105" });
+      expect(b.causes).not.toContain("mutated");
+      expect(b.fixSteps[0]!.action).not.toBe("mutated");
+      expect(b.entry?.fixSteps[0]?.action).not.toBe("mutated");
+    }
   });
-  it("flags codes that conflict with the IdP", () => {
+  it("flags conflicts, notes doubt and never claims a guessed IdP", () => {
+    // flags codes that conflict with the IdP
     // idp conflict
     {
       const r = triageError({ error_code: "AADSTS50105", idp: "okta" });
@@ -114,6 +125,47 @@ describe("triageError", () => {
         expect(note).toContain("not shown because they apply to other IdPs");
       }
     }
+    // never claims an IdP it only guessed
+    // standard OAuth code with no IdP: low, IdP unknown, alternatives listed
+    for (const code of ["invalid_client", "invalid_grant"]) {
+      const r = triageError({ error_code: code });
+      expect(r.match).toBe("exact");
+      expect(r.confidence).toBe("low");
+      expect(r.solvableNow).toBe(false);
+      expect(r.idp).toBe("unknown");
+      expect(r.idpSource).toBe("none");
+      expect(r.alternatives.length).toBeGreaterThan(0);
+      expect(r.notes.some((n) => n.includes(`${code} is a standard OAuth error used by many IdPs`) && n.includes(`${r.entry?.idp}-specific`))).toBe(true);
+      expect(r.nextEvidence.some((e) => LOG_KINDS.includes(e.kind))).toBe(false);
+    }
+    // shows the guess but keeps the IdP unknown
+    for (const [msg, guess] of [
+      ["Authentication failed. Please contact your administrator.", "okta"],
+      ["error=access_denied&error_description=User is not assigned to the client application.", "okta"],
+      ["Redirect URI mismatch", "ping"],
+    ] as const) {
+      const r = triageError({ message_text: msg });
+      expect(r.match, msg).toBe("message");
+      expect(r.entry?.idp, msg).toBe(guess);
+      expect(r.idp, msg).toBe("unknown");
+      expect(r.idpSource, msg).toBe("none");
+      expect(r.confidence, msg).toBe("low");
+      expect(r.solvableNow, msg).toBe(false);
+      expect(r.notes.some((n) => n.startsWith(`IdP guessed from message text only (${guess})`)), msg).toBe(true);
+      expect(r.nextEvidence.some((e) => LOG_KINDS.includes(e.kind)), msg).toBe(false);
+      expect(r.nextEvidence.map((e) => e.kind), msg).toContain("saml-tracer");
+    }
+    // lowers confidence and adds notes when unsure
+    // message match with an IdP hint: one hit medium, several low (M8)
+    expect(triageError({ idp: "entra", message_text: "Invalid username or password." }).confidence).toBe("medium");
+    expect(triageError({ idp: "entra", message_text: "Invalid username or password. The user account is disabled." }).confidence).toBe("low");
+    // vendor-docs and unconfirmed-path notes (M8)
+    {
+      expect(triageError({ error_code: "AADSTS50105" }).notes.some((n) => n.includes("vendor documentation and not yet verified"))).toBe(true);
+      const r = triageError({ error_code: "AADSTS50011" });
+      expect(r.fixSteps.some((s) => !s.pathConfirmed)).toBe(true);
+      expect(r.notes.some((n) => n.includes("menu path that is not confirmed"))).toBe(true);
+    }
   });
   it("asks for evidence that fits the IdP and browser", () => {
     // url only
@@ -148,64 +200,6 @@ describe("triageError", () => {
 });
 
 const LOG_KINDS = ["entra-sign-in-logs", "okta-system-log", "adfs-event-log", "google-audit-log", "ping-logs"];
-
-describe("triageError: standard OAuth codes and IdP attribution (C1)", () => {
-  it("never claims an IdP it only guessed", () => {
-    // standard OAuth code with no IdP: low, IdP unknown, alternatives listed
-    for (const code of ["invalid_client", "invalid_grant"]) {
-      const r = triageError({ error_code: code });
-      expect(r.match).toBe("exact");
-      expect(r.confidence).toBe("low");
-      expect(r.solvableNow).toBe(false);
-      expect(r.idp).toBe("unknown");
-      expect(r.idpSource).toBe("none");
-      expect(r.alternatives.length).toBeGreaterThan(0);
-      expect(r.notes.some((n) => n.includes(`${code} is a standard OAuth error used by many IdPs`) && n.includes(`${r.entry?.idp}-specific`))).toBe(true);
-      expect(r.nextEvidence.some((e) => LOG_KINDS.includes(e.kind))).toBe(false);
-    }
-    // shows the guess but keeps the IdP unknown
-    for (const [msg, guess] of [
-      ["Authentication failed. Please contact your administrator.", "okta"],
-      ["error=access_denied&error_description=User is not assigned to the client application.", "okta"],
-      ["Redirect URI mismatch", "ping"],
-    ] as const) {
-      const r = triageError({ message_text: msg });
-      expect(r.match, msg).toBe("message");
-      expect(r.entry?.idp, msg).toBe(guess);
-      expect(r.idp, msg).toBe("unknown");
-      expect(r.idpSource, msg).toBe("none");
-      expect(r.confidence, msg).toBe("low");
-      expect(r.solvableNow, msg).toBe(false);
-      expect(r.notes.some((n) => n.startsWith(`IdP guessed from message text only (${guess})`)), msg).toBe(true);
-      expect(r.nextEvidence.some((e) => LOG_KINDS.includes(e.kind)), msg).toBe(false);
-      expect(r.nextEvidence.map((e) => e.kind), msg).toContain("saml-tracer");
-    }
-  });
-});
-
-describe("triageError: minors", () => {
-  it("returns copies, not catalog objects (M5)", () => {
-    const a = triageError({ error_code: "AADSTS50105" });
-    a.causes.push("mutated");
-    a.fixSteps[0]!.action = "mutated";
-    const b = triageError({ error_code: "AADSTS50105" });
-    expect(b.causes).not.toContain("mutated");
-    expect(b.fixSteps[0]!.action).not.toBe("mutated");
-    expect(b.entry?.fixSteps[0]?.action).not.toBe("mutated");
-  });
-  it("lowers confidence and adds notes when unsure", () => {
-    // message match with an IdP hint: one hit medium, several low (M8)
-    expect(triageError({ idp: "entra", message_text: "Invalid username or password." }).confidence).toBe("medium");
-    expect(triageError({ idp: "entra", message_text: "Invalid username or password. The user account is disabled." }).confidence).toBe("low");
-    // vendor-docs and unconfirmed-path notes (M8)
-    {
-      expect(triageError({ error_code: "AADSTS50105" }).notes.some((n) => n.includes("vendor documentation and not yet verified"))).toBe(true);
-      const r = triageError({ error_code: "AADSTS50011" });
-      expect(r.fixSteps.some((s) => !s.pathConfirmed)).toBe(true);
-      expect(r.notes.some((n) => n.includes("menu path that is not confirmed"))).toBe(true);
-    }
-  });
-});
 
 describe("lookup_error_code with idp and only other IdPs' generic entries", () => {
   it("lookup_error_code and triage_error tools", async () => {

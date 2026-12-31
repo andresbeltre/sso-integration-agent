@@ -8,7 +8,8 @@ describe("masking review fixes", () => {
   const b64 = (o: unknown) => Buffer.from(JSON.stringify(o)).toString("base64url");
   const jwtOf = (payload: unknown) => `${b64({ alg: "none" })}.${b64(payload)}.SIGSEG`;
 
-  it("masks IPs, odd claims and removed keys; fails closed on CDATA", () => {
+  it("masks odd shapes; removes secrets even when masking is off", () => {
+    // masks IPs, odd claims and removed keys; fails closed on CDATA
     // masks IPs followed by a period
     {
       const out = on().text("from 203.0.113.42. and 2001:db8::1. done");
@@ -60,20 +61,20 @@ describe("masking review fixes", () => {
       for (const s of ["carol@acme.com", "CDATA", "Finance", "Secret"]) expect(out).not.toContain(s);
       expect(out).toContain("c***@acme.com");
     }
-  });
-
-  it("disabled masker still removes rawToken and SignatureValue", () => {
-    const m = new Masker({ enabled: false });
-    const token = jwtOf({ sub: "u1", name: "Jane Doe" });
-    const out = maskDecodedJwt(decodeJwt(token), m);
-    expect(JSON.stringify(out)).not.toContain(token);
-    expect(out["rawToken"]).toBe("[removed]");
-    expect((out["payload"] as Record<string, unknown>)["sub"]).toBe("u1");
-    const xml = maskSamlXmlText(
-      "<ds:SignatureValue>SIGSECRET</ds:SignatureValue><saml:NameID>bob@x.com</saml:NameID>",
-      m,
-    );
-    expect(xml).not.toContain("SIGSECRET");
-    expect(xml).toContain("bob@x.com");
+    // disabled masker still removes rawToken and SignatureValue
+    {
+      const m = new Masker({ enabled: false });
+      const token = jwtOf({ sub: "u1", name: "Jane Doe" });
+      const out = maskDecodedJwt(decodeJwt(token), m);
+      expect(JSON.stringify(out)).not.toContain(token);
+      expect(out["rawToken"]).toBe("[removed]");
+      expect((out["payload"] as Record<string, unknown>)["sub"]).toBe("u1");
+      const xml = maskSamlXmlText(
+        "<ds:SignatureValue>SIGSECRET</ds:SignatureValue><saml:NameID>bob@x.com</saml:NameID>",
+        m,
+      );
+      expect(xml).not.toContain("SIGSECRET");
+      expect(xml).toContain("bob@x.com");
+    }
   });
 });

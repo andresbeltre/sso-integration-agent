@@ -1,5 +1,3 @@
-// ── Result types ──────────────────────────────────────────────────────────────
-
 export interface JwtHeader {
   alg: string | null;
   typ: string | null;
@@ -31,8 +29,6 @@ export interface DecodedJwt {
   decodeError: string | null;
 }
 
-// ── Helpers ───────────────────────────────────────────────────────────────────
-
 function parseBase64urlJson(segment: string): Record<string, unknown> {
   const json = Buffer.from(segment, "base64url").toString("utf-8");
   return JSON.parse(json) as Record<string, unknown>;
@@ -43,13 +39,7 @@ function unixToDate(ts: unknown): Date | null {
   return new Date(ts * 1000);
 }
 
-// ── Public API ────────────────────────────────────────────────────────────────
-
-/**
- * Decode a JWT without verifying its signature.
- * Returns structured header + payload + time-based validity checks.
- * Never throws — errors surface in `decodeError`.
- */
+/** Does not verify the signature. Never throws: errors go in `decodeError`. */
 export function decodeJwt(token: string): DecodedJwt {
   const now = Date.now();
   const rawToken = token.trim();

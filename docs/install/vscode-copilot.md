@@ -65,7 +65,7 @@ Replace the command in either format with `node` and the absolute path:
     "sso-integration-agent": {
       "type": "stdio",
       "command": "node",
-      "args": ["/Users/you/sso-integration-agent/packages/mcp/dist/stdio.js"],
+      "args": ["/Users/you/sso-integration-agent/packages/mcp/dist/bin/stdio.js"],
       "tools": ["*"]
     }
   }

@@ -70,10 +70,7 @@ export class AuditSession {
     return this.store.add(content, { origin: "file", path: filePath });
   }
 
-  /**
-   * Read a HAR file under the same path rules as loadFile, with the larger HAR limit
-   * (MAX_HAR_BYTES). The text is returned to the caller and NOT stored in the session.
-   */
+  /** Same path rules as loadFile with a larger size limit; the text is NOT stored in the session. */
   async readHarFile(filePath: string): Promise<string> {
     return readArtifactFile(filePath, this.pathPolicy(), { maxBytes: MAX_HAR_BYTES });
   }

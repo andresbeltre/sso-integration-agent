@@ -4,9 +4,7 @@ export interface TimeValidationResult {
   valid: boolean;
   isExpired: boolean;
   isNotYetValid: boolean;
-  /** Seconds past expiry (positive = expired). 0 if not expired. */
   clockSkewSeconds: number;
-  /** Seconds until expiry (negative = already expired). null if no NotOnOrAfter. */
   secondsUntilExpiry: number | null;
   validFrom: string | null;
   expiresAt: string | null;

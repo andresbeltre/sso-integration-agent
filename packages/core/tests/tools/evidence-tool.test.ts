@@ -2,7 +2,8 @@ import { describe, it, expect } from "vitest";
 import { EVIDENCE, evidenceFor, harKindFor, executeTool } from "../../src/index.js";
 
 describe("evidence", () => {
-  it("evidenceFor picks the right captures", () => {
+  it("picks captures that fit the IdP and browser", async () => {
+    // evidenceFor picks the right captures
     // has exactly the 10 kinds
     expect(EVIDENCE.map((e) => e.kind).sort()).toEqual([
       "adfs-event-log", "entra-sign-in-logs", "google-audit-log", "har-chrome", "har-edge",
@@ -21,11 +22,7 @@ describe("evidence", () => {
     expect(harKindFor()).toBe("har-chrome");
     expect(harKindFor("other")).toBe("har-chrome");
     expect(harKindFor("edge")).toBe("har-edge");
-  });
-});
-
-describe("collect_evidence_instructions", () => {
-  it("collect_evidence_instructions tool", async () => {
+    // collect_evidence_instructions tool
     // returns one kind
     {
       const r = await executeTool("collect_evidence_instructions", { kind: "har-firefox" });
@@ -46,3 +43,4 @@ describe("collect_evidence_instructions", () => {
     }
   });
 });
+

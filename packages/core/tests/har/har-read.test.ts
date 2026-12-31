@@ -18,15 +18,16 @@ beforeAll(() => {
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
 describe("readHarFile", () => {
-  it("reads a 12 MB HAR that load_artifact refuses, without storing it", async () => {
-    const s = mk();
-    const text = await s.readHarFile(join(dir, "big.har"));
-    expect(text.length).toBeGreaterThan(12 * 1024 * 1024);
-    expect(s.store.size).toBe(0);
-    await expect(s.loadFile(join(dir, "big.har"))).rejects.toThrow(/limit is 10 MB/);
-  });
-
-  it("refuses HARs that are too big, relative or outside the allowed dirs", async () => {
+  it("reads large HARs without storing them, within the path rules", async () => {
+    // reads a 12 MB HAR that load_artifact refuses, without storing it
+    {
+      const s = mk();
+      const text = await s.readHarFile(join(dir, "big.har"));
+      expect(text.length).toBeGreaterThan(12 * 1024 * 1024);
+      expect(s.store.size).toBe(0);
+      await expect(s.loadFile(join(dir, "big.har"))).rejects.toThrow(/limit is 10 MB/);
+    }
+    // refuses HARs that are too big, relative or outside the allowed dirs
     // refuses HARs over 100 MB and relative paths
     {
       const s = mk();

@@ -1,4 +1,3 @@
-/** Every tool handler returns one of these. */
 export type ToolResult =
   | { success: true; data: unknown }
   | { success: false; error: string };
