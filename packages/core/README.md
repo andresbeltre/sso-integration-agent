@@ -19,8 +19,9 @@ From source:
 ```bash
 git clone https://github.com/andresbeltre/sso-integration-agent.git
 cd sso-integration-agent
-npm install
-npm run build   # emits packages/core/dist
+corepack enable   # once, if pnpm isn't installed
+pnpm install
+pnpm build   # emits packages/core/dist
 ```
 
 ## Usage

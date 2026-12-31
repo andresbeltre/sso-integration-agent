@@ -54,7 +54,7 @@ function links(file: string): string[] {
 }
 
 describe("docs", () => {
-  it("generated docs are up to date (npm run docs:coverage, npm run docs:setup)", () => {
+  it("generated docs are up to date (pnpm docs:coverage, pnpm docs:setup)", () => {
     const doc = (name: string) => readFileSync(path.join(ROOT, "docs", name), "utf8");
     expect(doc("idp-coverage.md")).toBe((renderCoverageDoc as (r: unknown) => string)(listCoverage()));
     expect(doc("setup-coverage.md")).toBe((renderSetupDoc as (g: unknown) => string)(SETUP_GUIDES));

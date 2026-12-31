@@ -7,7 +7,7 @@ This is how the setup guides and `verify_integration` are proven against real id
 - verify said `working`;
 - the negative test failed for the right reason.
 
-The harness is in [`e2e/live`](../../e2e/live/README.md). Run `npm run selftest` there first: it must print `SELFTEST PASSED`.
+The harness is in [`e2e/live`](../../e2e/live/README.md). Run `pnpm selftest` there first: it must print `SELFTEST PASSED`.
 
 ## Targets
 
@@ -36,8 +36,8 @@ Test tenants only, never a production tenant. Each needs two identities:
 
 Admin consoles usually require MFA for admins. Entra in particular enforces it for the admin center. So the work is split:
 
-1. **Console steps.** Someone with the admin login follows the runbook (`LIVE_TARGET=<target> npm run plan`) in the console and records each step. That is either the owner, or an agent working in the owner's own signed-in browser while the owner answers the MFA prompts. An agent in a cloud session never holds an admin password.
-2. **Sign-in and verify.** This is automated. An agent runs `npm run signin` with the test user's credentials and records the result.
+1. **Console steps.** Someone with the admin login follows the runbook (`LIVE_TARGET=<target> pnpm plan`) in the console and records each step. That is either the owner, or an agent working in the owner's own signed-in browser while the owner answers the MFA prompts. An agent in a cloud session never holds an admin password.
+2. **Sign-in and verify.** This is automated. An agent runs `pnpm signin` with the test user's credentials and records the result.
 
 For Entra ID, an agent can also do the setup itself through Microsoft's MCP server, with you approving each change: see [entra-mcp.md](entra-mcp.md).
 
@@ -63,16 +63,16 @@ A blocked asset host shows up as an `[agent-proxy]` line after the run, and usua
 
 Here `sso-integration-agent` means the CLI built from this checkout: `node packages/cli/dist/bin/index.js`.
 
-1. **Plan.** Run `LIVE_TARGET=<target> npm run plan` (add `LIVE_NAME_ID_FORMAT=email` for SAML). It prints the runbook, with the test app's entity ID `urn:sso-integration-agent:live-test`, its ACS URL `https://localhost:8443/saml/acs` and its redirect URI `https://localhost:8443/oidc/callback` filled in.
+1. **Plan.** Run `LIVE_TARGET=<target> pnpm plan` (add `LIVE_NAME_ID_FORMAT=email` for SAML). It prints the runbook, with the test app's entity ID `urn:sso-integration-agent:live-test`, its ACS URL `https://localhost:8443/saml/acs` and its redirect URI `https://localhost:8443/oidc/callback` filled in.
 2. **Console.** Follow every IdP step in order. For each step, record `matched`, `differs: <what the console showed>` or `missing: <what wasn't there>`. Pay attention to steps that print a `Note:`, because their path isn't confirmed by the vendor page. Take a screenshot of anything that differs.
 3. **Handoff.** Save what the runbook's "Hand to the app" section lists:
    - SAML: the IdP metadata XML, as a file outside the repo.
    - OIDC: the client ID and issuer. If there is a client secret, the owner puts it in `LIVE_CLIENT_SECRET`.
 4. **Verify before the first sign-in.**
    - SAML: `sso-integration-agent verify --protocol saml --idp <idp> --idp-metadata <file> --entity-id urn:sso-integration-agent:live-test --acs-url https://localhost:8443/saml/acs --name-id-format email`.
-   - OIDC: run `npm run server` once so it saves `openid-configuration.json`, then run `sso-integration-agent verify --protocol oidc --idp <idp> --discovery <that file> --client-id <id> --issuer <issuer>`.
+   - OIDC: run `pnpm server` once so it saves `openid-configuration.json`, then run `sso-integration-agent verify --protocol oidc --idp <idp> --discovery <that file> --client-id <id> --issuer <issuer>`.
    - The expected verdict is `ready-to-test`.
-5. **Sign in.** Run `LIVE_TARGET=<target> LIVE_IDP_METADATA=<file> npm run signin` (SAML), or the same with `LIVE_ISSUER` and `LIVE_CLIENT_ID` (OIDC). It must exit 0: the app accepted the sign-in and verify said `working`.
+5. **Sign in.** Run `LIVE_TARGET=<target> LIVE_IDP_METADATA=<file> pnpm signin` (SAML), or the same with `LIVE_ISSUER` and `LIVE_CLIENT_ID` (OIDC). It must exit 0: the app accepted the sign-in and verify said `working`.
 6. **Negative test.** Break one value in the console, run the sign-in again, then put the value back:
    - SAML: add a trailing slash to the Identifier / Audience URI / Entity ID.
    - OIDC: change the redirect URI's port.

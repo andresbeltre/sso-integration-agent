@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Packs @sso-integration-agent/core, /cli and /mcp, installs the tarballs into a fresh
-# project, and smoke-tests them. Never publishes; never calls the API.
+# Packs @sso-integration-agent/core, /cli and /mcp with pnpm, installs the tarballs into a
+# fresh project with npm (as users do), and smoke-tests them. Never publishes; never calls the API.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -9,7 +9,7 @@ PROJ_DIR="$(mktemp -d)"
 trap 'rm -rf "$PACK_DIR" "$PROJ_DIR"' EXIT
 
 cd "$ROOT"
-npm run build
+pnpm build
 
 # The plugin ships a committed copy of the server; the build above just rewrote it.
 if [ -n "$(git status --porcelain -- plugins/claude-code/server)" ]; then
@@ -17,7 +17,9 @@ if [ -n "$(git status --porcelain -- plugins/claude-code/server)" ]; then
   exit 1
 fi
 
-npm pack --pack-destination "$PACK_DIR" -w packages/core -w packages/cli -w packages/mcp >/dev/null
+for pkg in core cli mcp; do
+  (cd "packages/$pkg" && pnpm pack --pack-destination "$PACK_DIR" >/dev/null)
+done
 CORE_TGZ="$(ls "$PACK_DIR"/sso-integration-agent-core-*.tgz)"
 CLI_TGZ="$(ls "$PACK_DIR"/sso-integration-agent-cli-*.tgz)"
 MCP_TGZ="$(ls "$PACK_DIR"/sso-integration-agent-mcp-*.tgz)"
@@ -27,6 +29,10 @@ for tgz in "$CORE_TGZ" "$CLI_TGZ" "$MCP_TGZ"; do
   tar -tzf "$tgz" > "$LISTING"   # set -e fails the script if tar fails
   if grep -E '^package/(src|tests)/' "$LISTING" >/dev/null; then
     echo "FAIL: $tgz contains src/ or tests/" >&2
+    exit 1
+  fi
+  if tar -xzOf "$tgz" package/package.json | grep -q '"workspace:'; then
+    echo "FAIL: $tgz still says workspace: in package.json" >&2
     exit 1
   fi
 done

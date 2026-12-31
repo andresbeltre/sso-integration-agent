@@ -52,9 +52,10 @@ code --add-mcp '{"name":"sso-integration-agent","type":"stdio","command":"npx","
 ```bash
 git clone https://github.com/andresbeltre/sso-integration-agent.git
 cd sso-integration-agent
-npm install
-npm run build
-npm run check:mcp   # should print: MCP ROUNDTRIP OK (<n> tools)
+corepack enable   # once, if pnpm isn't installed
+pnpm install
+pnpm build
+pnpm check:mcp   # should print: MCP ROUNDTRIP OK (<n> tools)
 ```
 
 Replace the command in either format with `node` and the absolute path:

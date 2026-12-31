@@ -29,6 +29,7 @@
     "access": "public"
   },
   "scripts": {
-    "prepublishOnly": "tsc -b"
+    "prepack": "node ../../scripts/require-pnpm.mjs",
+    "prepublishOnly": "node ../../scripts/require-pnpm.mjs && tsc -b"
   }
 }

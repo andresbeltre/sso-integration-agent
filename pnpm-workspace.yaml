@@ -1,0 +1,6 @@
+packages:
+  - packages/*
+
+# esbuild's install step checks its native binary; allow it so builds don't warn.
+onlyBuiltDependencies:
+  - esbuild

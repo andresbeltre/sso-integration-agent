@@ -4,7 +4,7 @@
 // verdict is "working".
 //
 //   LIVE_TARGET=okta-saml LIVE_IDP_METADATA=./okta-idp.xml \
-//   LIVE_USERNAME=... LIVE_PASSWORD=... npm run signin
+//   LIVE_USERNAME=... LIVE_PASSWORD=... pnpm signin
 //
 // Screenshots of every page go to the output directory. Passwords are typed
 // into the IdP's page only; they are never printed or written to disk.

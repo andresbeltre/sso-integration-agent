@@ -14,9 +14,10 @@ It runs locally in two ways: as an **MCP server** inside the AI app you already 
 > ```bash
 > git clone https://github.com/andresbeltre/sso-integration-agent.git
 > cd sso-integration-agent
-> npm install
-> npm run build
-> npm run check:mcp   # starts the server over stdio; prints MCP ROUNDTRIP OK (<n> tools)
+> corepack enable   # once, if pnpm isn't installed
+> pnpm install
+> pnpm build
+> pnpm check:mcp   # starts the server over stdio; prints MCP ROUNDTRIP OK (<n> tools)
 > ```
 >
 > Then point your AI app at `node /absolute/path/to/sso-integration-agent/packages/mcp/dist/bin/stdio.js` (each [install page](#install-the-mcp-server) has the exact config), or run the CLI with `node packages/cli/dist/bin/index.js plan ...`.
@@ -216,8 +217,9 @@ Per-IdP entry counts, verification levels, unconfirmed counts and every entry wi
 sso-integration-agent/
 ├── README.md
 ├── LICENSE                       MIT
-├── package.json                  private npm workspace root (scripts below)
-├── package-lock.json
+├── package.json                  private pnpm workspace root (scripts below)
+├── pnpm-workspace.yaml
+├── pnpm-lock.yaml
 ├── tsconfig.json                 project references: core, cli, mcp
 ├── tsconfig.base.json
 ├── vitest.config.ts
@@ -278,27 +280,29 @@ sso-integration-agent/
 
 ## Development
 
-Node.js 20 or later.
+Node.js 20 or later, and pnpm. Run `corepack enable` once; it then uses the pnpm version named in `package.json`. npm refuses to install, pack or publish this repo, because `mcp` and `cli` take `core` from the workspace (`workspace:*`) and only pnpm turns that into a real version.
 
 ```bash
-npm install
-npm run build              # tsc -b, then bundles the two commands into packages/{cli,mcp}/dist/bin and the plugin's server (commit that one)
-npm test                   # vitest, all packages; no network, no API calls
-npm run check:mcp          # build, then a stdio round trip against packages/mcp/dist/bin/stdio.js
-bash scripts/check-pack.sh # pack core, cli and mcp, install the tarballs in a temp project, smoke-test the bins
-npm run sync:skill         # after changing AUDIT_METHOD or SETUP_METHOD in core: regenerate the skills' method blocks
-npm run docs:coverage      # after changing the catalog: regenerate docs/idp-coverage.md
-npm run docs:setup         # after changing a setup guide: regenerate docs/setup-coverage.md
+pnpm install
+pnpm build          # tsc -b, then bundles the two commands into packages/{cli,mcp}/dist/bin and the plugin's server (commit that one)
+pnpm test           # vitest, all packages; no network, no API calls
+pnpm check:mcp      # build, then a stdio round trip against packages/mcp/dist/bin/stdio.js
+pnpm check:pack     # pack core, cli and mcp, install the tarballs in a temp project with npm, smoke-test the bins
+pnpm sync:skill     # after changing AUDIT_METHOD or SETUP_METHOD in core: regenerate the skills' method blocks
+pnpm docs:coverage  # after changing the catalog: regenerate docs/idp-coverage.md
+pnpm docs:setup     # after changing a setup guide: regenerate docs/setup-coverage.md
 ```
+
+To release, bump `version` in the three packages and the plugin together, then run `pnpm install && pnpm -r publish`. It builds each package and publishes core, then mcp and cli, with core's version written into the other two.
 
 Tests fail when the plugin skills, `docs/idp-coverage.md` or `docs/setup-coverage.md` drift from the code, and when a relative link in the docs points to a missing file.
 
 The demos run the CLI against the fixtures and call the Anthropic API, so they need `ANTHROPIC_API_KEY` (in your shell or in a `.env` file at the repo root; see [.env.example](.env.example)):
 
 ```bash
-npm run demo:broken   # SAML response with audience, NameID and attribute problems, plus both metadata files
-npm run demo:expired  # expired SAML assertion
-npm run demo:error    # the error code AADSTS50105
+pnpm demo:broken   # SAML response with audience, NameID and attribute problems, plus both metadata files
+pnpm demo:expired  # expired SAML assertion
+pnpm demo:error    # the error code AADSTS50105
 ```
 
 ## Contributing
@@ -311,7 +315,7 @@ Issues and pull requests are welcome, especially:
 - **Install confirmations** for the untested apps, or fixes to their pages.
 - **New catalog entries**, each with the vendor documentation URL it comes from (sources must be on an official vendor or standards host, see `OFFICIAL_SOURCE_HOSTS` in core). Never invent a menu path: if the docs don't state it, mark the step `pathConfirmed: false` with a note.
 
-Before opening a pull request, run `npm run build && npm test && bash scripts/check-pack.sh`. Use only synthetic data in fixtures and tests, with `example.com`, `example.org` or `example.net` domains; a test fails if a per-IdP fixture contains an email at any other domain.
+Before opening a pull request, run `pnpm build && pnpm test && pnpm check:pack`. Use only synthetic data in fixtures and tests, with `example.com`, `example.org` or `example.net` domains; a test fails if a per-IdP fixture contains an email at any other domain.
 
 ## License
 

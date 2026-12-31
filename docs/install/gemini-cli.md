@@ -56,9 +56,10 @@ Check it: `gemini mcp list`, or `/mcp` in a session. Stdio servers show as Conne
 ```bash
 git clone https://github.com/andresbeltre/sso-integration-agent.git
 cd sso-integration-agent
-npm install
-npm run build
-npm run check:mcp   # should print: MCP ROUNDTRIP OK (<n> tools)
+corepack enable   # once, if pnpm isn't installed
+pnpm install
+pnpm build
+pnpm check:mcp   # should print: MCP ROUNDTRIP OK (<n> tools)
 ```
 
 Then use `node` and the absolute path in either config:
