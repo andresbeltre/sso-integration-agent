@@ -11,7 +11,7 @@ import { runPlan, runVerify } from "./setup-commands.js";
 const program = new Command();
 
 program
-  .name("sso-integration-agent")
+  .name("sso-auditor")
   .description("Set up SSO integrations and diagnose them when they break (SAML, OIDC)")
   .version("0.1.0");
 
@@ -52,7 +52,7 @@ program
       },
       onPrepared: (input) => {
         if (options.json) return; // keep stdout pure JSON
-        console.log(chalk.cyan("\n  SSO Integration Agent"));
+        console.log(chalk.cyan("\n  SSO Auditor Agent"));
         for (const a of input.artifacts) console.log(chalk.dim(`  Detected: ${a.type.replace(/_/g, " ")}`));
         if (input.har.length > 0) console.log(chalk.dim("  HAR capture: sign-in parts extracted locally"));
         if (input.image) console.log(chalk.dim("  Screenshot attached"));

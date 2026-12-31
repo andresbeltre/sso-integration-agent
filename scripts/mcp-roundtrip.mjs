@@ -73,7 +73,7 @@ function step() {
   if (stage === 0) {
     const init = need(1);
     if (!init) return;
-    if (init.serverInfo?.name !== "sso-integration-agent") {
+    if (init.serverInfo?.name !== "sso-auditor") {
       throw new Error(`serverInfo.name is ${JSON.stringify(init.serverInfo?.name)}`);
     }
     if (typeof init.instructions !== "string" || init.instructions.trim() === "") {

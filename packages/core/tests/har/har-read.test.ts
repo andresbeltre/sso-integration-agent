@@ -32,8 +32,8 @@ describe("readHarFile", () => {
     await expect(s.readHarFile("relative.har")).rejects.toThrow(/only absolute paths/);
   });
 
-  it("applies SSO_INTEGRATION_AGENT_ALLOWED_DIRS", async () => {
-    const s = createSession({ allowedRoots: null, env: { SSO_INTEGRATION_AGENT_ALLOWED_DIRS: "/nonexistent-dir" } });
-    await expect(s.readHarFile(join(dir, "big.har"))).rejects.toThrow(/outside SSO_INTEGRATION_AGENT_ALLOWED_DIRS/);
+  it("applies SSO_AUDITOR_ALLOWED_DIRS", async () => {
+    const s = createSession({ allowedRoots: null, env: { SSO_AUDITOR_ALLOWED_DIRS: "/nonexistent-dir" } });
+    await expect(s.readHarFile(join(dir, "big.har"))).rejects.toThrow(/outside SSO_AUDITOR_ALLOWED_DIRS/);
   });
 });

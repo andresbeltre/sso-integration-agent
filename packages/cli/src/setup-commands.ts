@@ -110,7 +110,7 @@ export function formatVerification(r: VerificationResult): string {
   return lines.join("\n");
 }
 
-/** `sso-integration-agent plan`: offline, no API key. Exit 0 when ready, 2 when not, 1 on error. */
+/** `sso-auditor plan`: offline, no API key. Exit 0 when ready, 2 when not, 1 on error. */
 export async function runPlan(opts: PlanOptions, io: SetupIO): Promise<number> {
   const session = createSession({ mask: false });
   const r = await executeTool(
@@ -144,7 +144,7 @@ export async function runPlan(opts: PlanOptions, io: SetupIO): Promise<number> {
   return data.ready ? 0 : 2;
 }
 
-/** `sso-integration-agent verify`: offline, no API key. Exit 0 unless the verdict is broken (2) or an error (1). */
+/** `sso-auditor verify`: offline, no API key. Exit 0 unless the verdict is broken (2) or an error (1). */
 export async function runVerify(opts: VerifyOptions, io: SetupIO): Promise<number> {
   const session = createSession({ mask: false });
   const r = await executeTool(
