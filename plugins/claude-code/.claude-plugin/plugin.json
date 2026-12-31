@@ -1,7 +1,7 @@
 {
   "name": "sso-integration-agent",
   "displayName": "SSO Integration Agent",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Set up SSO integrations step by step and verify them before and after the first sign-in; diagnose broken SSO logins from screenshots, error codes, SAML responses, JWTs and metadata. Uses the SSO Integration Agent MCP server.",
   "author": {
     "name": "Andrés Beltré",
