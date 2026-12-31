@@ -11,6 +11,12 @@ trap 'rm -rf "$PACK_DIR" "$PROJ_DIR"' EXIT
 cd "$ROOT"
 npm run build
 
+# The plugin ships a committed copy of the server; the build above just rewrote it.
+if [ -n "$(git status --porcelain -- plugins/claude-code/server)" ]; then
+  echo "FAIL: plugins/claude-code/server is out of date; commit the rebuilt files" >&2
+  exit 1
+fi
+
 npm pack --pack-destination "$PACK_DIR" -w packages/core -w packages/cli -w packages/mcp >/dev/null
 CORE_TGZ="$(ls "$PACK_DIR"/sso-integration-agent-core-*.tgz)"
 CLI_TGZ="$(ls "$PACK_DIR"/sso-integration-agent-cli-*.tgz)"
