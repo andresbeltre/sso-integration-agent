@@ -106,19 +106,19 @@ describe("artifact store and paths", () => {
     expect(e.message).toContain("outside");
   });
 
-  it("applies SSO_AUDITOR_ALLOWED_DIRS on top of roots", async () => {
+  it("applies SSO_INTEGRATION_AGENT_ALLOWED_DIRS on top of roots", async () => {
     const dir = tmp();
     const dir2 = tmp();
     writeFileSync(join(dir, "a.xml"), idpFixture);
     writeFileSync(join(dir2, "a.xml"), idpFixture);
-    const s = createSession({ env: { SSO_AUDITOR_ALLOWED_DIRS: dir } });
+    const s = createSession({ env: { SSO_INTEGRATION_AGENT_ALLOWED_DIRS: dir } });
     await expect(s.loadFile(join(dir, "a.xml"))).resolves.toBeDefined();
     const e = await failure(s.loadFile(join(dir2, "a.xml")));
-    expect(e.message).toContain("SSO_AUDITOR_ALLOWED_DIRS");
+    expect(e.message).toContain("SSO_INTEGRATION_AGENT_ALLOWED_DIRS");
 
-    const bad = createSession({ env: { SSO_AUDITOR_ALLOWED_DIRS: "relative/dir" } });
+    const bad = createSession({ env: { SSO_INTEGRATION_AGENT_ALLOWED_DIRS: "relative/dir" } });
     const e2 = await failure(bad.loadFile(join(dir, "a.xml")));
-    expect(e2.message).toContain("SSO_AUDITOR_ALLOWED_DIRS");
+    expect(e2.message).toContain("SSO_INTEGRATION_AGENT_ALLOWED_DIRS");
   });
 
   it("refuses ../ traversal out of the root", async () => {
@@ -149,13 +149,13 @@ describe("artifact store and paths", () => {
     await expect(s.loadFile(f)).resolves.toBeDefined();
   });
 
-  it("requires both roots and SSO_AUDITOR_ALLOWED_DIRS to allow the path", async () => {
+  it("requires both roots and SSO_INTEGRATION_AGENT_ALLOWED_DIRS to allow the path", async () => {
     const dir = tmp();
     const dirs2 = tmp();
     writeFileSync(join(dir, "a.xml"), idpFixture);
-    const s = createSession({ allowedRoots: [dir], env: { SSO_AUDITOR_ALLOWED_DIRS: dirs2 } });
+    const s = createSession({ allowedRoots: [dir], env: { SSO_INTEGRATION_AGENT_ALLOWED_DIRS: dirs2 } });
     const e = await failure(s.loadFile(join(dir, "a.xml")));
-    expect(e.message).toContain("SSO_AUDITOR_ALLOWED_DIRS");
+    expect(e.message).toContain("SSO_INTEGRATION_AGENT_ALLOWED_DIRS");
   });
 
   it("refuses a NUL in the path", async () => {
@@ -197,11 +197,11 @@ describe("artifact store and paths", () => {
     expect(e.message).toBe(`Cannot load "${p}": file not found`);
   });
 
-  it("masking defaults on and honors SSO_AUDITOR_MASK=off and the mask option", () => {
+  it("masking defaults on and honors SSO_INTEGRATION_AGENT_MASK=off and the mask option", () => {
     expect(createSession({ env: {} }).maskingEnabled).toBe(true);
-    expect(createSession({ env: { SSO_AUDITOR_MASK: "off" } }).maskingEnabled).toBe(false);
-    expect(createSession({ env: { SSO_AUDITOR_MASK: "No" } }).maskingEnabled).toBe(false);
-    expect(createSession({ mask: true, env: { SSO_AUDITOR_MASK: "off" } }).maskingEnabled).toBe(true);
+    expect(createSession({ env: { SSO_INTEGRATION_AGENT_MASK: "off" } }).maskingEnabled).toBe(false);
+    expect(createSession({ env: { SSO_INTEGRATION_AGENT_MASK: "No" } }).maskingEnabled).toBe(false);
+    expect(createSession({ mask: true, env: { SSO_INTEGRATION_AGENT_MASK: "off" } }).maskingEnabled).toBe(true);
     expect(createSession({ mask: false, env: {} }).maskingEnabled).toBe(false);
   });
 

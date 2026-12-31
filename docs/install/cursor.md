@@ -14,7 +14,7 @@ Create or edit one of:
 ```json
 {
   "mcpServers": {
-    "sso-auditor": {
+    "sso-integration-agent": {
       "type": "stdio",
       "command": "npx",
       "args": ["-y", "@sso-integration-agent/mcp"]
@@ -23,7 +23,7 @@ Create or edit one of:
 }
 ```
 
-Optional environment variables go in `env`, for example `"env": { "SSO_AUDITOR_ALLOWED_DIRS": "${userHome}/sso-cases" }` (Cursor expands `${userHome}`, `${workspaceFolder}` and `${env:NAME}`). `SSO_AUDITOR_MASK` turns masking off; read [docs/privacy.md](../privacy.md) first.
+Optional environment variables go in `env`, for example `"env": { "SSO_INTEGRATION_AGENT_ALLOWED_DIRS": "${userHome}/sso-cases" }` (Cursor expands `${userHome}`, `${workspaceFolder}` and `${env:NAME}`). `SSO_INTEGRATION_AGENT_MASK` turns masking off; read [docs/privacy.md](../privacy.md) first.
 
 The Cursor CLI (`agent`) uses the same configuration.
 
@@ -40,7 +40,7 @@ npm run check:mcp   # should print: MCP ROUNDTRIP OK (<n> tools)
 ```json
 {
   "mcpServers": {
-    "sso-auditor": {
+    "sso-integration-agent": {
       "type": "stdio",
       "command": "node",
       "args": ["/Users/you/sso-integration-agent/packages/mcp/dist/stdio.js"]
@@ -55,10 +55,10 @@ Cursor lists MCP roots as supported. When it shares roots, the server reads only
 
 ## Verify
 
-1. Open **Customize** in the sidebar and check that `sso-auditor` is enabled. With the CLI: `agent mcp list`, then `agent mcp list-tools sso-auditor`.
+1. Open **Customize** in the sidebar and check that `sso-integration-agent` is enabled. With the CLI: `agent mcp list`, then `agent mcp list-tools sso-integration-agent`.
 2. With the cloned `sso-integration-agent` folder open, ask in Agent chat:
 
-   > Use the sso-auditor tools to audit fixtures/okta/saml-response-audience-mismatch.xml against fixtures/okta/sp-metadata.xml. Load them by absolute path.
+   > Use the sso-integration-agent tools to audit fixtures/okta/saml-response-audience-mismatch.xml against fixtures/okta/sp-metadata.xml. Load them by absolute path.
 
 3. Approve the tool calls (Cursor asks by default). You should see `load_artifact`, `parse_saml_response`, `parse_sp_metadata` and `compare_metadata`, and an answer naming an **audience mismatch**: the assertion's audience is `https://app.example.com/` (trailing slash) but the SP entity ID is `https://app.example.com`. The NameID appears masked as `s***@example.org`.
 
