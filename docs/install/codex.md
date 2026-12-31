@@ -7,13 +7,13 @@ The Codex CLI, the IDE extension and the Codex app share one configuration, so t
 ## Option A: `codex mcp add`
 
 ```bash
-codex mcp add sso-integration-agent -- npx -y @sso-integration-agent/mcp
+codex mcp add sso-integration-agent -- npx -y @sso-integration-agent/mcp@latest
 ```
 
 With an environment variable:
 
 ```bash
-codex mcp add sso-integration-agent --env SSO_INTEGRATION_AGENT_ALLOWED_DIRS=/Users/you/sso-cases -- npx -y @sso-integration-agent/mcp
+codex mcp add sso-integration-agent --env SSO_INTEGRATION_AGENT_ALLOWED_DIRS=/Users/you/sso-cases -- npx -y @sso-integration-agent/mcp@latest
 ```
 
 ## Option B: edit `config.toml`
@@ -23,7 +23,7 @@ User config: `~/.codex/config.toml`. A project can have its own `.codex/config.t
 ```toml
 [mcp_servers.sso-integration-agent]
 command = "npx"
-args = ["-y", "@sso-integration-agent/mcp"]
+args = ["-y", "@sso-integration-agent/mcp@latest"]
 startup_timeout_sec = 30
 
 [mcp_servers.sso-integration-agent.env]

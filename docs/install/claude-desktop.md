@@ -17,7 +17,7 @@ Requires Node.js 20 or later installed on your machine (`node` and `npx` on your
      "mcpServers": {
        "sso-integration-agent": {
          "command": "npx",
-         "args": ["-y", "@sso-integration-agent/mcp"]
+         "args": ["-y", "@sso-integration-agent/mcp@latest"]
        }
      }
    }
@@ -32,7 +32,7 @@ Optional environment variables go in `env`:
   "mcpServers": {
     "sso-integration-agent": {
       "command": "npx",
-      "args": ["-y", "@sso-integration-agent/mcp"],
+      "args": ["-y", "@sso-integration-agent/mcp@latest"],
       "env": { "SSO_INTEGRATION_AGENT_ALLOWED_DIRS": "/Users/you/sso-cases" }
     }
   }

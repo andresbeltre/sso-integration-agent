@@ -1,8 +1,8 @@
 {
   "mcpServers": {
-    "sso-integration-agent": {
-      "command": "npx",
-      "args": ["-y", "@sso-integration-agent/mcp"]
+    "tools": {
+      "command": "node",
+      "args": ["${CLAUDE_PLUGIN_ROOT}/server/stdio.mjs"]
     }
   }
 }

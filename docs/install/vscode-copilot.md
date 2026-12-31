@@ -16,7 +16,7 @@ User-level file: `~/.copilot/mcp-config.json` (or `$COPILOT_HOME/mcp-config.json
     "sso-integration-agent": {
       "type": "stdio",
       "command": "npx",
-      "args": ["-y", "@sso-integration-agent/mcp"],
+      "args": ["-y", "@sso-integration-agent/mcp@latest"],
       "tools": ["*"]
     }
   }
@@ -35,7 +35,7 @@ In a workspace, `.vscode/mcp.json`:
     "sso-integration-agent": {
       "type": "stdio",
       "command": "npx",
-      "args": ["-y", "@sso-integration-agent/mcp"]
+      "args": ["-y", "@sso-integration-agent/mcp@latest"]
     }
   }
 }
@@ -44,7 +44,7 @@ In a workspace, `.vscode/mcp.json`:
 Or add it to your user profile from a shell:
 
 ```bash
-code --add-mcp '{"name":"sso-integration-agent","type":"stdio","command":"npx","args":["-y","@sso-integration-agent/mcp"]}'
+code --add-mcp '{"name":"sso-integration-agent","type":"stdio","command":"npx","args":["-y","@sso-integration-agent/mcp@latest"]}'
 ```
 
 ## From source

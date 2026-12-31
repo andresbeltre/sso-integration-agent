@@ -16,7 +16,7 @@ Config files:
   "mcpServers": {
     "sso-integration-agent": {
       "command": "npx",
-      "args": ["-y", "@sso-integration-agent/mcp"]
+      "args": ["-y", "@sso-integration-agent/mcp@latest"]
     }
   }
 }
@@ -31,7 +31,7 @@ Check it: type `/mcp` in the prompt panel to open the MCP manager. Tools default
 Config files: `~/.gemini/settings.json` (user) or `.gemini/settings.json` (project).
 
 ```bash
-gemini mcp add --scope user sso-integration-agent npx -- -y @sso-integration-agent/mcp
+gemini mcp add --scope user sso-integration-agent npx -- -y @sso-integration-agent/mcp@latest
 ```
 
 The `--` keeps `-y` from being read as a `gemini` option (the docs require `--` before the server's own flags). `--scope` defaults to `project`. Add `-e SSO_INTEGRATION_AGENT_ALLOWED_DIRS=/Users/you/sso-cases` for an environment variable. The equivalent `settings.json` entry:
@@ -41,7 +41,7 @@ The `--` keeps `-y` from being read as a `gemini` option (the docs require `--` 
   "mcpServers": {
     "sso-integration-agent": {
       "command": "npx",
-      "args": ["-y", "@sso-integration-agent/mcp"]
+      "args": ["-y", "@sso-integration-agent/mcp@latest"]
     }
   }
 }

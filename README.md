@@ -9,7 +9,7 @@ Covered today: **SAML and OIDC setup** for Microsoft Entra ID and Okta, **SAML s
 
 It runs locally in two ways: as an **MCP server** inside the AI app you already use (Claude Code, Claude Desktop, OpenAI Codex, Gemini/Antigravity CLI, Cursor, VS Code + GitHub Copilot), or as a **CLI**. The CLI's `plan` and `verify` commands work offline with no API key; its `audit` command calls Claude with your Anthropic API key. The local process reads your files, and masking hides people's names, emails, user IDs and groups before anything reaches a model.
 
-> **Status: early release (0.1.1).** The packages are on npm as `@sso-integration-agent/*`; the earlier `@sso-auditor/*` packages are deprecated. Setup guides and error-catalog entries are written from vendor docs and not yet confirmed in live tenants; see [setup coverage](docs/setup-coverage.md) and [IdP coverage](docs/idp-coverage.md). To run from source instead:
+> **Status: early release (0.1.2).** The packages are on npm as `@sso-integration-agent/*`; the earlier `@sso-auditor/*` packages are deprecated. Setup guides and error-catalog entries are written from vendor docs and not yet confirmed in live tenants; see [setup coverage](docs/setup-coverage.md) and [IdP coverage](docs/idp-coverage.md). To run from source instead:
 >
 > ```bash
 > git clone https://github.com/andresbeltre/sso-integration-agent.git
@@ -28,7 +28,7 @@ You need [Node.js](https://nodejs.org) 20 or later.
 **In your AI app** (no API key). For Claude Code, run this in a terminal:
 
 ```bash
-claude mcp add --transport stdio --scope user sso-integration-agent -- npx -y @sso-integration-agent/mcp
+claude mcp add --transport stdio --scope user sso-integration-agent -- npx -y @sso-integration-agent/mcp@latest
 ```
 
 For another app, see [Install the MCP server](#install-the-mcp-server). Then start a new session and ask, for example:
@@ -40,7 +40,7 @@ For another app, see [Install the MCP server](#install-the-mcp-server). Then sta
 **From the command line** (offline, no API key), without installing anything first:
 
 ```bash
-npx -y @sso-integration-agent/cli plan --idp okta --protocol saml --name Payroll \
+npx -y @sso-integration-agent/cli@latest plan --idp okta --protocol saml --name Payroll \
   --entity-id https://payroll.example.com --acs-url https://payroll.example.com/saml/acs --name-id-format email
 ```
 
@@ -142,15 +142,15 @@ The model sees the NameID as `s***@example.org` and the name attributes as `pers
 
 ## Install the MCP server
 
-Every app runs `npx -y @sso-integration-agent/mcp`. Each page has the exact config, the from-source variant, and a verification step using a repo fixture.
+Every app runs `npx -y @sso-integration-agent/mcp@latest`. Each page has the exact config, the from-source variant, and a verification step using a repo fixture.
 
 | App | One line | Page | Status |
 |---|---|---|---|
-| Claude Code | `claude mcp add --transport stdio --scope user sso-integration-agent -- npx -y @sso-integration-agent/mcp` | [claude-code.md](docs/install/claude-code.md) | Tested: pending maintainer verification |
-| Claude Desktop | add `"sso-integration-agent": { "command": "npx", "args": ["-y", "@sso-integration-agent/mcp"] }` under `mcpServers` in `claude_desktop_config.json` | [claude-desktop.md](docs/install/claude-desktop.md) | Tested: pending maintainer verification |
-| OpenAI Codex (CLI, IDE extension, app) | `codex mcp add sso-integration-agent -- npx -y @sso-integration-agent/mcp` | [codex.md](docs/install/codex.md) | Untested, written from the official docs |
+| Claude Code | `claude mcp add --transport stdio --scope user sso-integration-agent -- npx -y @sso-integration-agent/mcp@latest` | [claude-code.md](docs/install/claude-code.md) | Plugin quick check passed; file audit not confirmed yet |
+| Claude Desktop | add `"sso-integration-agent": { "command": "npx", "args": ["-y", "@sso-integration-agent/mcp@latest"] }` under `mcpServers` in `claude_desktop_config.json` | [claude-desktop.md](docs/install/claude-desktop.md) | Tested: pending maintainer verification |
+| OpenAI Codex (CLI, IDE extension, app) | `codex mcp add sso-integration-agent -- npx -y @sso-integration-agent/mcp@latest` | [codex.md](docs/install/codex.md) | Untested, written from the official docs |
 | Gemini CLI / Antigravity CLI | add the same `mcpServers` entry to `~/.gemini/config/mcp_config.json` (Antigravity) or `~/.gemini/settings.json` (Gemini CLI) | [gemini-cli.md](docs/install/gemini-cli.md) | Untested, written from the official docs |
-| Cursor | add `"sso-integration-agent": { "type": "stdio", "command": "npx", "args": ["-y", "@sso-integration-agent/mcp"] }` under `mcpServers` in `~/.cursor/mcp.json` | [cursor.md](docs/install/cursor.md) | Untested, written from the official docs |
+| Cursor | add `"sso-integration-agent": { "type": "stdio", "command": "npx", "args": ["-y", "@sso-integration-agent/mcp@latest"] }` under `mcpServers` in `~/.cursor/mcp.json` | [cursor.md](docs/install/cursor.md) | Untested, written from the official docs |
 | VS Code + GitHub Copilot | add the same `mcpServers` entry (with `"type": "stdio"`) to `~/.copilot/mcp-config.json` | [vscode-copilot.md](docs/install/vscode-copilot.md) | Untested, written from the official docs |
 
 "Tested: pending maintainer verification" means the maintainer will mark the page tested after running it end to end. The "Untested" pages follow each app's official docs (linked at the top of each page), and nobody has confirmed them in the app yet. Reports and fixes are welcome.
@@ -164,7 +164,7 @@ The plugin installs the MCP server plus two skills: `sso-setup` (plan and verify
 /plugin install sso-integration-agent@sso-integration-agent
 ```
 
-The plugin starts the server with `npx -y @sso-integration-agent/mcp`, so it needs the published package. Details and the one-step `--marketplace` form: [docs/install/claude-code.md](docs/install/claude-code.md).
+The plugin includes the server, so it downloads nothing when it starts. It needs Node.js 20 or later. Details and the one-step `--marketplace` form: [docs/install/claude-code.md](docs/install/claude-code.md).
 
 ### ChatGPT
 
@@ -251,14 +251,14 @@ sso-integration-agent/
 │       ├── src/                  index.ts (commander), cli.ts (audit), setup-commands.ts (plan, verify), agent/ (Claude loop, inputs), output/
 │       └── tests/
 ├── plugins/
-│   └── claude-code/              Claude Code plugin: .mcp.json, plugin manifest, sso-setup and sso-audit skills
+│   └── claude-code/              Claude Code plugin: .mcp.json, plugin manifest, bundled server (generated), sso-setup and sso-audit skills
 ├── fixtures/                     synthetic test data only
 │   ├── entra/ okta/ google/ adfs/ ping/    per-IdP SAML response, metadata, ID token
 │   ├── har/                      HAR captures (generated by scripts/gen-har-fixtures.mjs)
 │   └── *.xml                     generic SAML responses and metadata used by the demos
 ├── e2e/live/                     sign-in test harness for live tenants, with an offline self-test
 ├── scripts/
-│   ├── bundle.mjs                bundles the cli and mcp commands into dist/bin
+│   ├── bundle.mjs                bundles the cli and mcp commands into dist/bin, and the plugin's server
 │   ├── check-pack.sh             pack all three packages, install the tarballs, smoke-test
 │   ├── mcp-roundtrip.mjs         raw JSON-RPC round trip against an MCP stdio server
 │   ├── gen-coverage-doc.mjs      writes docs/idp-coverage.md
@@ -282,7 +282,7 @@ Node.js 20 or later.
 
 ```bash
 npm install
-npm run build              # tsc -b, then bundles the two commands into packages/{cli,mcp}/dist/bin
+npm run build              # tsc -b, then bundles the two commands into packages/{cli,mcp}/dist/bin and the plugin's server (commit that one)
 npm test                   # vitest, all packages; no network, no API calls
 npm run check:mcp          # build, then a stdio round trip against packages/mcp/dist/bin/stdio.js
 bash scripts/check-pack.sh # pack core, cli and mcp, install the tarballs in a temp project, smoke-test the bins

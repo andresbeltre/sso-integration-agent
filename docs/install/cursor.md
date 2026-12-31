@@ -17,7 +17,7 @@ Create or edit one of:
     "sso-integration-agent": {
       "type": "stdio",
       "command": "npx",
-      "args": ["-y", "@sso-integration-agent/mcp"]
+      "args": ["-y", "@sso-integration-agent/mcp@latest"]
     }
   }
 }

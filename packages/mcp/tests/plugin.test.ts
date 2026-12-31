@@ -1,8 +1,11 @@
-import { existsSync, readFileSync, statSync } from "node:fs";
-import { resolve } from "node:path";
+import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, statSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { AUDIT_METHOD, SETUP_METHOD } from "@sso-integration-agent/core";
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
+import { AUDIT_METHOD, SETUP_METHOD, TOOL_NAMES } from "@sso-integration-agent/core";
 
 const root = fileURLToPath(new URL("../../../", import.meta.url));
 const readJson = (rel: string) => JSON.parse(readFileSync(resolve(root, rel), "utf8")) as Record<string, any>;
@@ -15,8 +18,7 @@ const RESERVED_PREFIXES = ["claude-", "anthropic-", "anthropics-", "claudeai-", 
 const RESERVED_NAMES = ["claude", "anthropic", "claude-code", "inline", "builtin", "skills-dir", "synced", "claude-plugin-test"];
 
 describe("claude code plugin", () => {
-  it("manifests start the published server and skills match core", () => {
-    // manifests agree and start the published server
+  it("manifests agree, the bundled server runs on its own outside the repo, and skills match core", async () => {
     // marketplace.json has required fields
     {
       const m = marketplace();
@@ -43,13 +45,23 @@ describe("claude code plugin", () => {
     // plugin version is lockstep
     expect(manifest().version).toBe(mcpPkg().version);
     expect(manifest().license).toBe("MIT");
-    // .mcp.json starts the published server
-    {
-      const cfg = readJson("plugins/claude-code/.mcp.json");
-      expect(cfg).toEqual({
-        mcpServers: { "sso-integration-agent": { command: "npx", args: ["-y", "@sso-integration-agent/mcp"] } },
-      });
-      expect(cfg.mcpServers["sso-integration-agent"].args[1]).toBe(mcpPkg().name);
+    // .mcp.json starts the server shipped in the plugin: npx breaks inside this repo and needs the network
+    expect(readJson("plugins/claude-code/.mcp.json")).toEqual({
+      mcpServers: { tools: { command: "node", args: ["${CLAUDE_PLUGIN_ROOT}/server/stdio.mjs"] } },
+    });
+    const dir = mkdtempSync(join(tmpdir(), "sso plugin "));
+    cpSync(resolve(root, "plugins/claude-code"), dir, { recursive: true });
+    const client = new Client({ name: "test", version: "0" });
+    try {
+      await client.connect(new StdioClientTransport({ command: process.execPath, args: [join(dir, "server/stdio.mjs")], cwd: dir }));
+      expect(client.getServerVersion()?.version).toBe(manifest().version);
+      expect((await client.listTools()).tools.map((t) => t.name)).toEqual(TOOL_NAMES);
+      const xml = readFileSync(resolve(root, "fixtures/okta/sp-metadata.xml"), "utf8");
+      const r = await client.callTool({ name: "parse_sp_metadata", arguments: { xml } });
+      expect(JSON.stringify(r)).toContain("https://app.example.com");
+    } finally {
+      await client.close();
+      rmSync(dir, { recursive: true, force: true });
     }
     // skills have frontmatter and match core
     // skills have frontmatter
