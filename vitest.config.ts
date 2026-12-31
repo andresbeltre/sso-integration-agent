@@ -9,5 +9,7 @@ export default defineConfig({
   },
   test: {
     include: ["packages/*/tests/**/*.test.ts"],
+    // Files share worker processes, which makes the suite about three times faster.
+    isolate: false,
   },
 });
