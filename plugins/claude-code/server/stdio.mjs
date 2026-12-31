@@ -19036,7 +19036,7 @@ function toCallToolResult(result) {
 
 // packages/mcp/dist/version.js
 var SERVER_NAME = "sso-integration-agent";
-var VERSION = "0.1.2";
+var VERSION = "0.1.3";
 
 // packages/mcp/dist/server.js
 function createServer(options = {}) {
