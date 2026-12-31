@@ -1,14 +1,7 @@
 import { describe, it, expect } from "vitest";
-import { readFileSync } from "node:fs";
-import { resolve, dirname } from "node:path";
-import { fileURLToPath } from "node:url";
 import { Masker } from "../src/masking/masker.js";
 import { maskDecodedJwt, maskSamlXmlText, maskClaims } from "../src/masking/shapes.js";
 import { decodeJwt } from "../src/parsers/jwt.js";
-
-const __dirname = dirname(fileURLToPath(import.meta.url));
-const fixture = (name: string) =>
-  readFileSync(resolve(__dirname, "../../../fixtures", name), "utf-8");
 
 describe("masking review fixes", () => {
   const on = () => new Masker({ enabled: true });
@@ -64,12 +57,6 @@ describe("masking review fixes", () => {
     const out = maskSamlXmlText(xml, on());
     for (const s of ["carol@acme.com", "CDATA", "Finance", "Secret"]) expect(out).not.toContain(s);
     expect(out).toContain("c***@acme.com");
-  });
-
-  it("maskSamlXmlText masks attribute values", () => {
-    const out = maskSamlXmlText(fixture("saml-response-broken.xml"), on());
-    expect(out).not.toContain("bob.builder@contoso.com");
-    expect(out).toContain("b***@contoso.com");
   });
 
   it("disabled masker still removes rawToken and SignatureValue", () => {

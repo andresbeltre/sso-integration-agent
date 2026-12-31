@@ -38,12 +38,6 @@ describe("session tools", () => {
     if (nameId) expect(json).not.toContain(nameId);
   });
 
-  it("load_artifact refuses relative paths without reading", async () => {
-    const r = await executeTool("load_artifact", { path: "fixtures/idp-metadata.xml" }, { session: mk() });
-    expect(r.success).toBe(false);
-    if (!r.success) expect(r.error).toContain("only absolute paths");
-  });
-
   it("tools accept artifact_id, path or pasted content", async () => {
     const session = mk();
     const file = fx("idp-metadata.xml");
@@ -61,11 +55,10 @@ describe("session tools", () => {
     expect(c["artifact_id"]).toMatch(/^art_/);
   });
 
-  it("more than one source is an error", async () => {
-    const session = mk();
-    const art = session.addArtifact("<EntityDescriptor/>");
-    const r = await executeTool("parse_idp_metadata", { artifact_id: art.id, xml: "<a/>" }, { session });
-    expect(r).toEqual({ success: false, error: 'Provide exactly one of "artifact_id", "path" or "xml".' });
+  it("load_artifact refuses relative paths without reading", async () => {
+    const r = await executeTool("load_artifact", { path: "fixtures/idp-metadata.xml" }, { session: mk() });
+    expect(r.success).toBe(false);
+    if (!r.success) expect(r.error).toContain("only absolute paths");
   });
 
   it("unknown artifact id tells the AI to reload by path", async () => {
@@ -112,15 +105,13 @@ describe("session tools", () => {
     expect(off.getArtifact(d2["artifact_id"])?.content).toBe(sigXml);
   });
 
-  it("path plus pasted field, or no source, is an error", async () => {
-    const both = await executeTool(
-      "parse_idp_metadata",
-      { path: fx("idp-metadata.xml"), xml: "<a/>" },
-      { session: mk() },
-    );
-    expect(both).toEqual({ success: false, error: 'Provide exactly one of "artifact_id", "path" or "xml".' });
-    const none = await executeTool("parse_idp_metadata", {}, { session: mk() });
-    expect(none).toEqual({ success: false, error: 'Provide exactly one of "artifact_id", "path" or "xml".' });
+  it("more than one source, or none, is an error", async () => {
+    const session = mk();
+    const art = session.addArtifact("<EntityDescriptor/>");
+    for (const input of [{ artifact_id: art.id, xml: "<a/>" }, { path: fx("idp-metadata.xml"), xml: "<a/>" }, {}]) {
+      const r = await executeTool("parse_idp_metadata", input, { session });
+      expect(r).toEqual({ success: false, error: 'Provide exactly one of "artifact_id", "path" or "xml".' });
+    }
   });
 
   it("validate_oidc_claims accepts a pasted payload object", async () => {

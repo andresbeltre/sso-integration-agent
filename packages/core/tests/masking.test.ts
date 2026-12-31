@@ -82,16 +82,18 @@ describe("Masker", () => {
 });
 
 describe("classifyAttribute", () => {
-  it.each([
-    ["http://schemas.xmlsoap.org/ws/2005/05/identity/claims/emailaddress", "email"],
-    ["http://schemas.microsoft.com/ws/2008/06/identity/claims/groups", "group"],
-    ["http://schemas.microsoft.com/identity/claims/tenantid", "keep"],
-    ["urn:oid:2.5.4.42", "person"],
-    ["urn:oid:0.9.2342.19200300.100.1.3", "email"],
-    ["urn:oid:0.9.2342.19200300.100.1.1", "user"],
-    ["department", "value"],
-  ])("%s -> %s", (name, cls) => {
-    expect(classifyAttribute(name)).toBe(cls);
+  it("maps attribute names to the right mask", () => {
+    for (const [name, cls] of [
+      ["http://schemas.xmlsoap.org/ws/2005/05/identity/claims/emailaddress", "email"],
+      ["http://schemas.microsoft.com/ws/2008/06/identity/claims/groups", "group"],
+      ["http://schemas.microsoft.com/identity/claims/tenantid", "keep"],
+      ["urn:oid:2.5.4.42", "person"],
+      ["urn:oid:0.9.2342.19200300.100.1.3", "email"],
+      ["urn:oid:0.9.2342.19200300.100.1.1", "user"],
+      ["department", "value"],
+    ]) {
+      expect.soft(classifyAttribute(name!), name).toBe(cls);
+    }
   });
 });
 
@@ -136,6 +138,7 @@ describe("shapes", () => {
     const out = maskSamlXmlText(xml, new Masker({ enabled: true }));
     expect(out).not.toContain("_3b7e4f1a2c9d8e5f6b0a4c7d2e8f1a3b");
     expect(out).not.toContain("bob.builder@contoso.com");
+    expect(out).toContain("b***@contoso.com");
     expect(out).not.toContain("SIGSECRET");
     expect(out).toContain("[removed]");
   });

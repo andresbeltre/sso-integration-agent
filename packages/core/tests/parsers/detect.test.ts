@@ -22,32 +22,18 @@ const JWT =
 const B64_SAML = Buffer.from(SAML_RESPONSE_XML).toString("base64");
 
 describe("detectInputType", () => {
-  it("detects JWT tokens", () => {
-    expect(detectInputType(JWT)).toBe("jwt_token");
-  });
-
-  it("detects SAML response XML", () => {
-    expect(detectInputType(SAML_RESPONSE_XML)).toBe("saml_response_xml");
-  });
-
-  it("detects IdP metadata XML", () => {
-    expect(detectInputType(IDP_METADATA_XML)).toBe("idp_metadata_xml");
-  });
-
-  it("detects SP metadata XML", () => {
-    expect(detectInputType(SP_METADATA_XML)).toBe("sp_metadata_xml");
-  });
-
-  it("detects base64-encoded SAML", () => {
-    expect(detectInputType(B64_SAML)).toBe("saml_assertion_b64");
-  });
-
-  it("detects short error codes", () => {
-    expect(detectInputType("AADSTS50105")).toBe("error_code");
-    expect(detectInputType("saml_error_invalid_audience")).toBe("error_code");
-  });
-
-  it("trims whitespace before detecting", () => {
-    expect(detectInputType(`\n  ${JWT}  \n`)).toBe("jwt_token");
+  it("detects each input type, ignoring surrounding whitespace", () => {
+    for (const [input, type] of [
+      [JWT, "jwt_token"],
+      [`\n  ${JWT}  \n`, "jwt_token"],
+      [SAML_RESPONSE_XML, "saml_response_xml"],
+      [IDP_METADATA_XML, "idp_metadata_xml"],
+      [SP_METADATA_XML, "sp_metadata_xml"],
+      [B64_SAML, "saml_assertion_b64"],
+      ["AADSTS50105", "error_code"],
+      ["saml_error_invalid_audience", "error_code"],
+    ] as const) {
+      expect.soft(detectInputType(input), input).toBe(type);
+    }
   });
 });

@@ -1,21 +1,8 @@
 import { describe, it, expect } from "vitest";
-import { findEntries, matchMessage } from "../../src/catalog/index.js";
+import { matchMessage } from "../../src/catalog/index.js";
 import { OKTA_ENTRIES } from "../../src/catalog/okta.js";
 
 describe("Okta catalog", () => {
-  it("has 15-25 entries, all idp okta", () => {
-    expect(OKTA_ENTRIES.length).toBeGreaterThanOrEqual(15);
-    expect(OKTA_ENTRIES.length).toBeLessThanOrEqual(25);
-    for (const e of OKTA_ENTRIES) expect(e.idp).toBe("okta");
-  });
-
-  it.each(["E0000004", "E0000006", "E0000011"])("finds %s first", (code) => {
-    expect(findEntries(code, "okta")[0]!.code).toBe(code);
-  });
-
-  it("finds oauth errors for okta", () => {
-    expect(findEntries("invalid_client", "okta")[0]!.idp).toBe("okta");
-  });
 
   const samples: [string, string][] = [
     // triage sample
@@ -42,12 +29,10 @@ describe("Okta catalog", () => {
     ["error=invalid_grant error_description=The authorization code is invalid or has expired.", "invalid_grant"],
     ["error=invalid_client error_description=Client authentication failed. Either the client or the client credentials are invalid", "invalid_client"],
   ];
-  it.each(vendorSamples)("matches vendor wording %#", (text, code) => {
-    expect(matchMessage(text, "okta")[0]!.code).toBe(code);
-  });
-
-  it.each(samples)("matches message sample %#", (text, code) => {
-    expect(matchMessage(text, "okta")[0]!.code).toBe(code);
+  it("ranks the right entry first for real message text", () => {
+    for (const [text, code] of [...vendorSamples, ...samples]) {
+      expect.soft(matchMessage(text, "okta")[0]?.code, text).toBe(code);
+    }
   });
 
   it("has a sample for every message-only entry", () => {

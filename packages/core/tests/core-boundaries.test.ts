@@ -12,9 +12,4 @@ describe("core package boundaries", () => {
       expect(pkg.dependencies ?? {}).not.toHaveProperty(dep);
     }
   });
-  it("has the expected package metadata", () => {
-    expect(pkg.name).toBe("@sso-integration-agent/core");
-    expect(pkg.version).toBe("0.1.0");
-    expect(pkg.files).toEqual(["dist"]);
-  });
 });

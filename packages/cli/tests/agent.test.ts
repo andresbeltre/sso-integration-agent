@@ -64,21 +64,28 @@ describe("runAgent", () => {
     expect(state.report?.summary).toContain("cyber");
   });
 
-  it("does not run tools when output hit max_tokens", async () => {
-    const client = fakeClient([
-      { stop_reason: "max_tokens", content: [{ type: "tool_use", id: "t1", name: "lookup_error_code", input: { code: "AADSTS50105" } }] },
-    ] as Partial<Anthropic.Beta.BetaMessage>[]);
-    const state = await runAgent(await prep("AADSTS50105"), {}, client);
-    expect(state.toolCalls).toHaveLength(0);
+  it("does not run tools when the output was cut off", async () => {
+    for (const stop_reason of ["max_tokens", "model_context_window_exceeded"] as const) {
+      const client = fakeClient([
+        { stop_reason, content: [{ type: "tool_use", id: "t1", name: "lookup_error_code", input: { code: "AADSTS50105" } }] },
+      ] as Partial<Anthropic.Beta.BetaMessage>[]);
+      const state = await runAgent(await prep("AADSTS50105"), {}, client);
+      expect(state.toolCalls, stop_reason).toHaveLength(0);
+      expect(client.calls, stop_reason).toHaveLength(1);
+    }
   });
 
-  it("does not run tools when the context window was exceeded", async () => {
+  it("pushes the assistant turn unchanged when there is no fallback block", async () => {
+    const content = [
+      { type: "thinking", thinking: "plan", signature: "s0" },
+      { type: "tool_use", id: "t0", name: "lookup_error_code", input: { code: "AADSTS50105" } },
+    ];
     const client = fakeClient([
-      { stop_reason: "model_context_window_exceeded", content: [{ type: "tool_use", id: "t1", name: "lookup_error_code", input: { code: "AADSTS50105" } }] },
-    ] as Partial<Anthropic.Beta.BetaMessage>[]);
-    const state = await runAgent(await prep("AADSTS50105"), {}, client);
-    expect(state.toolCalls).toHaveLength(0);
-    expect(client.calls).toHaveLength(1);
+      { stop_reason: "tool_use", content },
+      { stop_reason: "end_turn", content: [] },
+    ] as unknown as Partial<Anthropic.Beta.BetaMessage>[]);
+    await runAgent(await prep("AADSTS50105"), {}, client);
+    expect(client.calls[1]!.messages[1]).toEqual({ role: "assistant", content });
   });
 
   it("says the output was cut off when no report was produced after a cut-off stop", async () => {
@@ -116,19 +123,6 @@ describe("runAgent", () => {
     expect(sent[1]).toEqual({ role: "assistant", content: [fallback, content[3], content[4]] });
     const results = sent[2]!.content as { tool_use_id: string }[];
     expect(results.map((r) => r.tool_use_id)).toEqual(["t1"]);
-  });
-
-  it("pushes the assistant turn unchanged when there is no fallback block", async () => {
-    const content = [
-      { type: "thinking", thinking: "plan", signature: "s0" },
-      { type: "tool_use", id: "t0", name: "lookup_error_code", input: { code: "AADSTS50105" } },
-    ];
-    const client = fakeClient([
-      { stop_reason: "tool_use", content },
-      { stop_reason: "end_turn", content: [] },
-    ] as unknown as Partial<Anthropic.Beta.BetaMessage>[]);
-    await runAgent(await prep("AADSTS50105"), {}, client);
-    expect(client.calls[1]!.messages[1]).toEqual({ role: "assistant", content });
   });
 
   it("retries an iteration once when streaming fails to parse tool JSON", async () => {

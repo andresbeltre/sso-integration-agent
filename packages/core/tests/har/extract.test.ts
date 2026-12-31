@@ -12,7 +12,6 @@ import {
 
 const HAR_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../../fixtures/har");
 const read = (n: string) => readFileSync(path.join(HAR_DIR, `${n}.har`), "utf-8");
-const kinds = (n: string) => extractFromHarText(read(n)).items.map((i) => [i.kind, i.source]);
 
 describe("extractFromHarText", () => {
   it("SAML POST: urlencoded, multipart text and multipart params", () => {
@@ -70,10 +69,6 @@ describe("extractFromHarText", () => {
     expect(items[0]!.raw).toBe("access_denied");
   });
 
-  it("noise only: nothing extracted", () => {
-    expect(kinds("noise")).toEqual([]);
-  });
-
   it("malformed or non-HAR JSON: HarParseError without echoing content", () => {
     const secret = "patrizia.exampleton@example.com";
     for (const text of [`{"log": {"entries": [ "${secret}"`, `{"${secret}": 1}`, `[1,2]`]) {
@@ -85,6 +80,10 @@ describe("extractFromHarText", () => {
         expect(String((err as Error).message)).not.toContain("patrizia");
       }
     }
+  });
+
+  it("noise only: nothing extracted", () => {
+    expect(extractFromHarText(read("noise")).items).toEqual([]);
   });
 
   it("tolerates junk entries and missing fields", () => {

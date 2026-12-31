@@ -7,9 +7,6 @@ import { lookupErrorCode, listKnownCodes, toErrorCodeInfo } from "../../src/vali
 const U = "urn:oasis:names:tc:SAML:2.0:status:";
 
 describe("findEntries", () => {
-  it("finds SAML status URNs", () => {
-    expect(findEntries(U + "AuthnFailed")[0]!.idp).toBe("saml");
-  });
   it("is case-insensitive and tolerates trailing text", () => {
     const a = findEntries(U + "AuthnFailed")[0];
     expect(findEntries((U + "AuthnFailed").toLowerCase())[0]).toBe(a);

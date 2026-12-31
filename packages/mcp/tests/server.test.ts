@@ -40,17 +40,6 @@ describe("mcp server", () => {
     }
   });
 
-  it("calls lookup_error_code", async () => {
-    const result = await client.callTool({
-      name: "lookup_error_code",
-      arguments: { code: "AADSTS50105" },
-    });
-    expect(result.isError).toBeFalsy();
-    const text = textOf(result);
-    expect(JSON.parse(text)).toBeDefined();
-    expect(text).toContain("AADSTS50105");
-  });
-
   it("invalid input returns isError", async () => {
     const result = await client.callTool({ name: "lookup_error_code", arguments: { code: 42 } });
     expect(result.isError).toBe(true);

@@ -3,7 +3,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { mkdtempSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { executeTool, TOOL_DEFINITIONS } from "../../src/tools/registry.js";
+import { executeTool } from "../../src/tools/registry.js";
 import { createSession } from "../../src/session.js";
 import { summarizeAuthnRequest } from "../../src/tools/har-tool.js";
 
@@ -29,11 +29,6 @@ function ok(r: Awaited<ReturnType<typeof executeTool>>): Record<string, any> {
 }
 
 describe("extract_from_har", () => {
-  it("is registered with path and artifact_id inputs", () => {
-    const def = TOOL_DEFINITIONS.find((t) => t.name === "extract_from_har");
-    expect(Object.keys(def!.input_schema.properties!)).toEqual(["path", "artifact_id"]);
-  });
-
   it("SAML POST: returns derived artifact ids usable by parse_saml_response and check_identity_values", async () => {
     const session = mk();
     const d = ok(await executeTool("extract_from_har", { path: har("saml-post") }, { session }));

@@ -22,7 +22,7 @@ function markdownFiles(dir: string): string[] {
   return out;
 }
 
-export function slug(heading: string): string {
+function slug(heading: string): string {
   return heading
     .trim()
     .toLowerCase()
@@ -58,23 +58,20 @@ describe("documentation links", () => {
     }
   });
 
-  it("slugs headings like GitHub", () => {
-    expect(slug("MCP server: masking off")).toBe("mcp-server-masking-off");
-    expect(slug("Ping Identity (PingFederate / PingOne)")).toBe("ping-identity-pingfederate--pingone");
-    expect(slug("From source (works today)")).toBe("from-source-works-today");
-  });
-
-  it.each(markdownFiles(ROOT).map((f) => [path.relative(ROOT, f), f]))("%s: relative links resolve", (_rel, file) => {
+  it("relative links and anchors resolve in every doc", () => {
     const broken: string[] = [];
-    for (const target of links(file)) {
-      if (/^[a-z][a-z0-9+.-]*:/i.test(target)) continue; // http:, https:, mailto:
-      const [p, hash] = target.split("#") as [string, string | undefined];
-      const resolved = p === "" ? file : path.resolve(path.dirname(file), decodeURIComponent(p));
-      if (!resolved.startsWith(ROOT) || !existsSync(resolved)) {
-        broken.push(`${target} (missing file)`);
-        continue;
+    for (const file of files) {
+      const rel = path.relative(ROOT, file);
+      for (const target of links(file)) {
+        if (/^[a-z][a-z0-9+.-]*:/i.test(target)) continue; // http:, https:, mailto:
+        const [p, hash] = target.split("#") as [string, string | undefined];
+        const resolved = p === "" ? file : path.resolve(path.dirname(file), decodeURIComponent(p));
+        if (!resolved.startsWith(ROOT) || !existsSync(resolved)) {
+          broken.push(`${rel}: ${target} (missing file)`);
+          continue;
+        }
+        if (hash && resolved.endsWith(".md") && !anchors(resolved).has(hash)) broken.push(`${rel}: ${target} (missing anchor)`);
       }
-      if (hash && resolved.endsWith(".md") && !anchors(resolved).has(hash)) broken.push(`${target} (missing anchor)`);
     }
     expect(broken).toEqual([]);
   });

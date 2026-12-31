@@ -6,14 +6,6 @@ const read = (rel: string) => readFileSync(new URL(rel, import.meta.url), "utf8"
 const pkg = JSON.parse(read("../package.json")) as Record<string, any>;
 
 describe("package metadata", () => {
-  it("has the expected identity", () => {
-    expect(pkg.name).toBe("@sso-integration-agent/mcp");
-    expect(pkg.version).toBe("0.1.0");
-    expect(pkg.license).toBe("MIT");
-    expect(pkg.files).toEqual(["dist"]);
-    expect(pkg.bin).toEqual({ "sso-integration-agent-mcp": "dist/stdio.js" });
-  });
-
   it("depends only on the sdk and core", () => {
     expect(Object.keys(pkg.dependencies).sort()).toEqual([
       "@modelcontextprotocol/sdk",

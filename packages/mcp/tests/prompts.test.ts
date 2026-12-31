@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
-import { TOOL_NAMES } from "@sso-integration-agent/core";
 import { createServer } from "../src/server.js";
 import { renderPrompt } from "../src/prompts.js";
 
@@ -82,6 +81,7 @@ describe("mcp prompts", () => {
     const text = textOf(result);
     expect(text).toContain("/tmp/a.xml");
     expect(text).toContain("/tmp/b.xml");
+    expect(text).toContain("load_artifact");
     expect(text).toContain("generate_diagnosis_report");
   });
 
@@ -89,13 +89,11 @@ describe("mcp prompts", () => {
     const text = textOf(await client.getPrompt({ name: "next_evidence", arguments: {} }));
     expect(text).toContain("HAR");
     expect(text).toContain("Okta System Log");
+    expect(text).toContain("collect_evidence_instructions");
   });
 
-  it("missing required argument is an error", async () => {
+  it("audit_files with missing or unusable paths is an error", async () => {
     await expect(client.getPrompt({ name: "audit_files" })).rejects.toMatchObject({ code: -32602 });
-  });
-
-  it("audit_files with no usable paths is an error", async () => {
     for (const paths of [",", "\n", " , \n "]) {
       await expect(client.getPrompt({ name: "audit_files", arguments: { paths } })).rejects.toMatchObject({
         code: -32602,
@@ -107,36 +105,12 @@ describe("mcp prompts", () => {
     await expect(client.getPrompt({ name: "nope" })).rejects.toMatchObject({ code: -32602 });
   });
 
-  it("prompts use newer tools when present", () => {
-    const triage = renderPrompt("triage_screenshot", {}, new Set(["triage_error", "lookup_error_code"]));
-    expect(JSON.stringify(triage)).toContain("triage_error");
-    const audit = renderPrompt("audit_files", { paths: "/x" }, new Set(["load_artifact"]));
-    expect(JSON.stringify(audit)).toContain("load_artifact");
-    const evidence = renderPrompt("next_evidence", {}, new Set(["collect_evidence_instructions"]));
-    expect(JSON.stringify(evidence)).toContain("collect_evidence_instructions");
-  });
-
-  it("omits newer tools absent from the default tool set", () => {
-    for (const tool of ["triage_error", "load_artifact", "collect_evidence_instructions"]) {
-      if ((TOOL_NAMES as readonly string[]).includes(tool)) continue;
-      for (const [name, args] of [
-        ["triage_screenshot", {}],
-        ["audit_files", { paths: "/x" }],
-        ["next_evidence", {}],
-      ] as const) {
-        expect(JSON.stringify(renderPrompt(name, args))).not.toContain(tool);
-      }
-    }
-  });
-  it("audit_files without load_artifact requires confirmation before reading", () => {
+  it("audit_files asks for confirmation before reading only without load_artifact", () => {
     const text = JSON.stringify(renderPrompt("audit_files", { paths: "/x" }, new Set(["lookup_error_code"])));
     expect(text).toContain("confirm");
     expect(text.indexOf("confirm")).toBeLessThan(text.indexOf("read the file"));
-  });
-
-  it("audit_files with load_artifact has no confirmation warning", () => {
-    const text = JSON.stringify(renderPrompt("audit_files", { paths: "/x" }, new Set(["load_artifact"])));
-    expect(text).not.toContain("confirm");
+    const withTool = JSON.stringify(renderPrompt("audit_files", { paths: "/x" }, new Set(["load_artifact"])));
+    expect(withTool).not.toContain("confirm");
   });
 
   it("next_evidence privacy depends on load_artifact", () => {

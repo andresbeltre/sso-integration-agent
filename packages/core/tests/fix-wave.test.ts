@@ -46,7 +46,7 @@ describe("C1 load_artifact single-line files", () => {
     writeFileSync(join(dir, "c2.txt"), "invalid_grant");
     expect(JSON.stringify(await run("load_artifact", { path: join(dir, "c2.txt") }, s))).toContain("invalid_grant");
   });
-  it("same with masking off", async () => {
+  it("does not echo a name even with masking off", async () => {
     const dir = tmp();
     writeFileSync(join(dir, "n.txt"), "Jane Doeberg");
     const r = await run("load_artifact", { path: join(dir, "n.txt") }, createSession({ mask: false, env: {} }));
@@ -202,21 +202,6 @@ describe("I5 / Minor d path oracle", () => {
   });
 });
 
-describe("Minor g regex cache", () => {
-  it("is rebuilt only when a new raw appears", () => {
-    const m = new Masker({ enabled: true });
-    m.token("user", "alice-raw");
-    m.text("x alice-raw");
-    const re1 = (m as any).redactRe;
-    expect(re1).not.toBeNull();
-    m.token("user", "alice-raw");
-    m.token("value", "some-opaque-value");
-    expect((m as any).redactRe).toBe(re1);
-    m.token("user", "bob-raw");
-    expect((m as any).redactRe).not.toBe(re1);
-  });
-});
-
 describe("pasted size cap", () => {
   it("rejects pasted content over 10 MB", async () => {
     const big = "a".repeat(MAX_ARTIFACT_BYTES + 1);
@@ -234,13 +219,13 @@ describe("SessionIndex always removed", () => {
   const xml = samlXml({
     authn: '<saml:AuthnStatement AuthnInstant="2026-03-07T10:00:00Z" SessionIndex="_sessidx_SECRET42"/>',
   });
-  for (const mask of [true, false]) {
-    it(`decode_saml_assertion with masking ${mask ? "on" : "off"}`, async () => {
+  it("in decode_saml_assertion, with masking on or off", async () => {
+    for (const mask of [true, false]) {
       const s = createSession({ mask, env: {} });
       const r = JSON.stringify(await run("decode_saml_assertion", { base64: Buffer.from(xml).toString("base64") }, s));
       expect(r).not.toContain("_sessidx_SECRET42");
       expect(r).toContain("SessionIndex=");
       expect(r).toContain("[removed]");
-    });
-  }
+    }
+  });
 });

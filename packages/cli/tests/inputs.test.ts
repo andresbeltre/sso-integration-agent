@@ -62,28 +62,18 @@ describe("prepareInputs", () => {
     assertNoSecrets(text);
   });
 
-  it("--har runs extract_from_har locally", async () => {
-    const s = session();
-    const har = join(FIXTURES, "har", "saml-post.har");
-    const p = await prepareInputs(s, { har });
-    expect(p.har).toHaveLength(1);
-    const text = textOf(p);
-    const ids = [...text.matchAll(/art_[0-9a-f]{8}/g)].map((m) => m[0]);
-    expect(ids.length).toBeGreaterThan(0);
-    for (const id of ids) expect(s.getArtifact(id)).toBeDefined();
-    assertNoSecrets(text, HAR_PERSONAL);
-    expect(text).not.toContain(FIXTURES);
-  });
-
   it("-i pointing at a HAR is extracted", async () => {
     const copy = join(dir, "capture.json");
     copyFileSync(join(FIXTURES, "har", "saml-post.har"), copy);
     for (const input of [join(FIXTURES, "har", "saml-post.har"), copy]) {
-      const p = await prepareInputs(session(), { input });
+      const s = session();
+      const p = await prepareInputs(s, { input });
       expect(p.artifacts).toHaveLength(0);
       expect(p.har).toHaveLength(1);
       const text = textOf(p);
-      expect(text).toMatch(/art_[0-9a-f]{8}/);
+      const ids = [...text.matchAll(/art_[0-9a-f]{8}/g)].map((m) => m[0]);
+      expect(ids.length).toBeGreaterThan(0);
+      for (const id of ids) expect(s.getArtifact(id)).toBeDefined();
       assertNoSecrets(text, HAR_PERSONAL);
       expect(text).not.toContain(dir);
     }
@@ -96,15 +86,6 @@ describe("prepareInputs", () => {
     await expect(prepareInputs(session(), { input: join(dir, "missing.xml") })).rejects.toBeInstanceOf(InputError);
     await expect(prepareInputs(session(), { har: join(dir, "missing.har") })).rejects.toBeInstanceOf(InputError);
     await expect(prepareInputs(session(), {})).rejects.toBeInstanceOf(InputError);
-  });
-
-  it("--no-mask: summaries carry real values but never raw content", async () => {
-    const p = await prepareInputs(session(false), { input: PERSONAL_XML });
-    const text = textOf(p);
-    expect(text).toContain("Jane.Doe@Contoso.com");
-    expect(text).toContain("masking is off");
-    expect(text).not.toContain("<saml:Assertion");
-    expect(text).not.toContain("SIGVALUEzzz123");
   });
 });
 
@@ -129,17 +110,17 @@ describe("readImage", () => {
     }
   });
 
-  it("refuses a non-image", () => {
-    const f = write("fake.png", Buffer.from("<html>not an image</html>"));
-    expect(() => readImage(f)).toThrow(InputError);
-    expect(() => readImage(f)).toThrow("not a PNG, JPEG, GIF or WebP");
-  });
-
   it("refuses an image over the size limit", () => {
     const big = Buffer.alloc(MAX_IMAGE_BYTES + 1);
     Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]).copy(big);
     const f = write("big.png", big);
     expect(() => readImage(f)).toThrow("5 MB");
+  });
+
+  it("refuses a non-image", () => {
+    const f = write("fake.png", Buffer.from("<html>not an image</html>"));
+    expect(() => readImage(f)).toThrow(InputError);
+    expect(() => readImage(f)).toThrow("not a PNG, JPEG, GIF or WebP");
   });
 
   it("refuses a missing file", () => {

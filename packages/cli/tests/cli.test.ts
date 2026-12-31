@@ -125,6 +125,7 @@ describe("runAudit privacy", () => {
     const r = await run({ ...files, mask: false }, auditScript());
     expect(r.code).toBe(0);
     expect(r.err).toContain(NO_MASK_WARNING);
+    expect(r.sent).toContain("masking is off");
     expect(r.sent).toContain("Jane.Doe@Contoso.com");
     expect(r.sent).not.toContain("<saml:Assertion");
     expect(r.sent).not.toContain("SIGVALUEzzz123");
