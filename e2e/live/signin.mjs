@@ -36,8 +36,9 @@ async function clickFirst(page, selectors) {
   for (const sel of selectors) {
     const el = page.locator(sel).first();
     if (await el.isVisible().catch(() => false)) {
-      await el.click();
-      return true;
+      // A page can re-render between the check and the click; try the next
+      // loop round instead of waiting 30 seconds on a detached element.
+      return el.click({ timeout: 5_000 }).then(() => true, () => false);
     }
   }
   return false;
@@ -47,17 +48,27 @@ const USER_FIELDS = ['input[name="loginfmt"]', 'input[name="login"]', "#identifi
 const PASS_FIELDS = ['input[name="passwd"]', 'input[name="Passwd"]', 'input[name="credentials.passcode"]', 'input[name="password"]', 'input[type="password"]'];
 const NEXT_BUTTONS = ["#idSIButton9", "#identifierNext button", "#passwordNext button", 'input[type="submit"]', 'button[type="submit"]', 'input[value="Next"]', 'input[value="Verify"]', 'button:has-text("Next")', 'button:has-text("Sign in")', 'button:has-text("Verify")'];
 // Entra's "Stay signed in?" prompt: answer No so the test leaves no session.
-const STAY_SIGNED_IN_NO = ["#idBtn_Back"];
+// Only the No button: Entra's password page has a back arrow with the same id.
+const STAY_SIGNED_IN_NO = ['input#idBtn_Back[value="No"]', 'button#idBtn_Back:text-is("No")'];
+
+// Entra's "Verify your identity" page lists the second-step methods; a person
+// has to pick one before anything is sent. In LIVE_HEADED mode the harness
+// picks the first of these it finds, so the prompt reaches the phone at once.
+const ENTRA_MFA_METHODS = ['div[data-value="PhoneAppNotification"]', 'div[data-value="PhoneAppOTP"]', 'div[data-value="OneWaySMS"]', 'div[data-value="TwoWayVoiceMobile"]'];
 
 /**
  * Sign in on whatever IdP page is showing until the browser is back at the
  * test app. Handles one-page and two-page (identifier first) forms.
  */
-async function signIn(page, baseUrl, username, password, shot) {
-  const deadline = Date.now() + 120_000;
+async function signIn(page, baseUrl, username, password, shot, timeoutMs = 120_000, handsOff = false) {
+  const deadline = Date.now() + timeoutMs;
   let typedUser = false;
+  let userTypedAt = ""; // the page address when the username was typed
+  let userTries = 0;
   let typedPass = false;
   let extraClicks = 0;
+  let passSubmits = 0;
+  let pickedMfa = false;
   for (let step = 0; Date.now() < deadline; step++) {
     await page.waitForLoadState("domcontentloaded").catch(() => {});
     await shot(`step-${String(step).padStart(2, "0")}`);
@@ -67,19 +78,40 @@ async function signIn(page, baseUrl, username, password, shot) {
     if (!typedPass && (await fillFirst(page, PASS_FIELDS, password))) {
       typedPass = true;
       acted = true;
-    } else if (!typedUser && (await fillFirst(page, USER_FIELDS, username))) {
+    } else if (
+      // Type the username once, and again if the IdP reloads the page and
+      // shows the username form a second time (Entra can answer the first
+      // Next with a reload that adds sso_reload=true to the address).
+      (!typedUser || (!typedPass && userTries < 3 && page.url() !== userTypedAt)) &&
+      (await fillFirst(page, USER_FIELDS, username))
+    ) {
       typedUser = true;
+      userTypedAt = page.url();
+      userTries++;
       acted = true;
     }
     if (acted) await clickFirst(page, NEXT_BUTTONS);
+    // The password is typed but its page is still showing: the submit click
+    // may not have landed (a page can re-render under it). Press it again.
+    else if (typedPass && passSubmits < 2 && (await page.locator(PASS_FIELDS.join(", ")).first().isVisible().catch(() => false)) &&
+      (await clickFirst(page, NEXT_BUTTONS))) {
+      passSubmits++;
+      acted = true;
+    }
+    else if (handsOff && typedPass && !pickedMfa && (await clickFirst(page, ENTRA_MFA_METHODS))) {
+      pickedMfa = true;
+      acted = true;
+    }
     // After the password: a consent or "continue" page. Click through a few.
-    else if (typedPass && extraClicks < 3 && (await clickFirst(page, ['button:has-text("Continue")', 'button:has-text("Accept")', 'input[value="Accept"]', ...NEXT_BUTTONS]))) {
+    // With a person at the window (LIVE_HEADED=1), leave the MFA and other
+    // pages after the password to them: extra clicks would fight theirs.
+    else if (!handsOff && typedPass && extraClicks < 3 && (await clickFirst(page, ['button:has-text("Continue")', 'button:has-text("Accept")', 'input[value="Accept"]', ...NEXT_BUTTONS]))) {
       extraClicks++;
       acted = true;
     }
     await page.waitForTimeout(acted ? 2500 : 1500);
   }
-  throw new Error(`Did not get back to ${baseUrl} within 2 minutes; last page: ${page.url()}. MFA or a consent prompt may be in the way; see the screenshots.`);
+  throw new Error(`Did not get back to ${baseUrl} in time; last page: ${page.url()}. MFA or a consent prompt may be in the way; see the screenshots.`);
 }
 
 export async function runSignIn(env = process.env) {
@@ -91,14 +123,20 @@ export async function runSignIn(env = process.env) {
   const { config: cfg } = app;
   // LIVE_CHROMIUM_PATH: use a browser that is already installed (in Claude Code
   // cloud sessions: /opt/pw-browsers/chromium).
-  const browser = await chromium.launch(env.LIVE_CHROMIUM_PATH ? { executablePath: env.LIVE_CHROMIUM_PATH } : {});
+  // LIVE_HEADED=1: show the browser window, so a person can answer an MFA
+  // prompt (such as Authenticator number matching) that the harness can't.
+  const browser = await chromium.launch({
+    headless: env.LIVE_HEADED !== "1",
+    ...(env.LIVE_CHROMIUM_PATH ? { executablePath: env.LIVE_CHROMIUM_PATH } : {}),
+  });
   const context = await browser.newContext({ ignoreHTTPSErrors: true });
   const page = await context.newPage();
   const shot = (name) => page.screenshot({ path: join(cfg.outDir, `${name}.png`) }).catch(() => {});
   const summary = { target: cfg.target, startedAt: new Date().toISOString(), outDir: cfg.outDir };
   try {
     await page.goto(`${app.url}/${cfg.protocol}/login`);
-    await signIn(page, app.url, username, password, shot);
+    const headed = env.LIVE_HEADED === "1";
+    await signIn(page, app.url, username, password, shot, headed ? 300_000 : 120_000, headed);
     await page.waitForSelector("#status", { timeout: 15_000 });
     await shot("result");
     const result = app.result();
