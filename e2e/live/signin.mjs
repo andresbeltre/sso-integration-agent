@@ -62,6 +62,7 @@ async function signIn(page, baseUrl, username, password, shot, timeoutMs = 120_0
   let userTries = 0;
   let typedPass = false;
   let extraClicks = 0;
+  let passSubmits = 0;
   for (let step = 0; Date.now() < deadline; step++) {
     await page.waitForLoadState("domcontentloaded").catch(() => {});
     await shot(`step-${String(step).padStart(2, "0")}`);
@@ -84,6 +85,13 @@ async function signIn(page, baseUrl, username, password, shot, timeoutMs = 120_0
       acted = true;
     }
     if (acted) await clickFirst(page, NEXT_BUTTONS);
+    // The password is typed but its page is still showing: the submit click
+    // may not have landed (a page can re-render under it). Press it again.
+    else if (typedPass && passSubmits < 2 && (await page.locator(PASS_FIELDS.join(", ")).first().isVisible().catch(() => false)) &&
+      (await clickFirst(page, NEXT_BUTTONS))) {
+      passSubmits++;
+      acted = true;
+    }
     // After the password: a consent or "continue" page. Click through a few.
     // With a person at the window (LIVE_HEADED=1), leave the MFA and other
     // pages after the password to them: extra clicks would fight theirs.
