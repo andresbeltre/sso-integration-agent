@@ -53,37 +53,42 @@ function links(file: string): string[] {
   return [...text.matchAll(/\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g)].map((m) => m[1]!);
 }
 
-describe("docs", () => {
-  it("generated docs are up to date (pnpm docs:coverage, pnpm docs:setup)", () => {
-    const doc = (name: string) => readFileSync(path.join(ROOT, "docs", name), "utf8");
-    expect(doc("idp-coverage.md")).toBe((renderCoverageDoc as (r: unknown) => string)(listCoverage()));
-    expect(doc("setup-coverage.md")).toBe((renderSetupDoc as (g: unknown) => string)(SETUP_GUIDES));
-  });
-
-  const files = markdownFiles(ROOT);
-
-  it("relative links and anchors resolve in every doc", () => {
-    // finds the docs
-    for (const f of ["README.md", "docs/privacy.md", "docs/idp-coverage.md", "packages/cli/README.md"]) {
-      expect(files).toContain(path.join(ROOT, f));
-    }
-    // relative links and anchors resolve in every doc
+describe("docs are generated and their links resolve", () => {
+  it("docs are generated and their links resolve", () => {
+    // docs
     {
-      const broken: string[] = [];
-      for (const file of files) {
-        const rel = path.relative(ROOT, file);
-        for (const target of links(file)) {
-          if (/^[a-z][a-z0-9+.-]*:/i.test(target)) continue; // http:, https:, mailto:
-          const [p, hash] = target.split("#") as [string, string | undefined];
-          const resolved = p === "" ? file : path.resolve(path.dirname(file), decodeURIComponent(p));
-          if (!resolved.startsWith(ROOT) || !existsSync(resolved)) {
-            broken.push(`${rel}: ${target} (missing file)`);
-            continue;
+      const files = markdownFiles(ROOT);
+      // generated docs are up to date (pnpm docs:coverage, pnpm docs:setup)
+      {
+        const doc = (name: string) => readFileSync(path.join(ROOT, "docs", name), "utf8");
+        expect(doc("idp-coverage.md")).toBe((renderCoverageDoc as (r: unknown) => string)(listCoverage()));
+        expect(doc("setup-coverage.md")).toBe((renderSetupDoc as (g: unknown) => string)(SETUP_GUIDES));
+      }
+      // relative links and anchors resolve in every doc
+      {
+        // finds the docs
+        for (const f of ["README.md", "docs/privacy.md", "docs/idp-coverage.md", "packages/cli/README.md"]) {
+          expect(files).toContain(path.join(ROOT, f));
+        }
+        // relative links and anchors resolve in every doc
+        {
+          const broken: string[] = [];
+          for (const file of files) {
+            const rel = path.relative(ROOT, file);
+            for (const target of links(file)) {
+              if (/^[a-z][a-z0-9+.-]*:/i.test(target)) continue; // http:, https:, mailto:
+              const [p, hash] = target.split("#") as [string, string | undefined];
+              const resolved = p === "" ? file : path.resolve(path.dirname(file), decodeURIComponent(p));
+              if (!resolved.startsWith(ROOT) || !existsSync(resolved)) {
+                broken.push(`${rel}: ${target} (missing file)`);
+                continue;
+              }
+              if (hash && resolved.endsWith(".md") && !anchors(resolved).has(hash)) broken.push(`${rel}: ${target} (missing anchor)`);
+            }
           }
-          if (hash && resolved.endsWith(".md") && !anchors(resolved).has(hash)) broken.push(`${rel}: ${target} (missing anchor)`);
+          expect(broken).toEqual([]);
         }
       }
-      expect(broken).toEqual([]);
     }
   });
 });

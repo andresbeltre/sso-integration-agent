@@ -32,189 +32,195 @@ async function failure(p: Promise<unknown>): Promise<ArtifactLoadError> {
   throw new Error("expected rejection");
 }
 
-describe("artifact store and paths", () => {
-  it("stores and loads files inside the roots, up to the size limit", async () => {
-    // store assigns ids, detects types and strips a BOM
-    // store assigns short ids and detects type
+describe("artifact store loads only readable text files inside the roots", () => {
+  it("artifact store loads only readable text files inside the roots", async () => {
+    // artifact store and paths
     {
-      const store = new ArtifactStore();
-      const a = store.add(idpFixture);
-      expect(a.id).toMatch(/^art_[0-9a-f]{8}$/);
-      expect(a.type).toBe("idp_metadata_xml");
-      expect(a.origin).toBe("pasted");
-      expect(store.get(a.id)?.content).toBe(idpFixture);
-      expect(store.size).toBe(1);
-      expect(store.list()).toHaveLength(1);
-      store.clear();
-      expect(store.size).toBe(0);
-    }
-    // store strips a leading BOM
-    {
-      const store = new ArtifactStore();
-      expect(store.add("﻿<a/>").content).toBe("<a/>");
-    }
-    // loads files inside the roots, up to the size limit
-    // loads an absolute path inside the roots
-    {
-      const dir = tmp();
-      writeFileSync(join(dir, "a.xml"), idpFixture);
-      const s = createSession({ allowedRoots: [dir], env: {} });
-      const art = await s.loadFile(join(dir, "a.xml"));
-      expect(art.origin).toBe("file");
-      expect(art.path).toBe(join(dir, "a.xml"));
-      expect(s.getArtifact(art.id)).toBe(art);
-    }
-    // accepts file:// roots
-    {
-      const dir = tmp();
-      writeFileSync(join(dir, "a.xml"), idpFixture);
-      const s = createSession({ env: {} });
-      s.setAllowedRoots([pathToFileURL(dir).href, "https://example.com/x"]);
-      expect(s.getAllowedRoots()).toHaveLength(1);
-      await expect(s.loadFile(join(dir, "a.xml"))).resolves.toBeDefined();
-    }
-    // accepts a file of exactly the maximum size
-    {
-      const dir = tmp();
-      const f = join(dir, "exact.txt");
-      writeFileSync(f, "a".repeat(MAX_ARTIFACT_BYTES));
-      const s = createSession({ allowedRoots: [dir], env: {} });
-      await expect(s.loadFile(f)).resolves.toBeDefined();
-    }
-  });
-
-  it("refuses paths that are relative, outside the roots or linked outside", async () => {
-    // refuses paths that are relative or outside the roots
-    // refuses relative paths
-    {
-      const s = createSession({ env: {} });
-      for (const p of ["fixtures/idp-metadata.xml", "~/x.xml"]) {
-        const e = await failure(s.loadFile(p));
-        expect(e.message).toContain("only absolute paths");
+      // stores and loads files inside the roots, up to the size limit
+      {
+        // store assigns ids, detects types and strips a BOM
+        // store assigns short ids and detects type
+        {
+          const store = new ArtifactStore();
+          const a = store.add(idpFixture);
+          expect(a.id).toMatch(/^art_[0-9a-f]{8}$/);
+          expect(a.type).toBe("idp_metadata_xml");
+          expect(a.origin).toBe("pasted");
+          expect(store.get(a.id)?.content).toBe(idpFixture);
+          expect(store.size).toBe(1);
+          expect(store.list()).toHaveLength(1);
+          store.clear();
+          expect(store.size).toBe(0);
+        }
+        // store strips a leading BOM
+        {
+          const store = new ArtifactStore();
+          expect(store.add("﻿<a/>").content).toBe("<a/>");
+        }
+        // loads files inside the roots, up to the size limit
+        // loads an absolute path inside the roots
+        {
+          const dir = tmp();
+          writeFileSync(join(dir, "a.xml"), idpFixture);
+          const s = createSession({ allowedRoots: [dir], env: {} });
+          const art = await s.loadFile(join(dir, "a.xml"));
+          expect(art.origin).toBe("file");
+          expect(art.path).toBe(join(dir, "a.xml"));
+          expect(s.getArtifact(art.id)).toBe(art);
+        }
+        // accepts file:// roots
+        {
+          const dir = tmp();
+          writeFileSync(join(dir, "a.xml"), idpFixture);
+          const s = createSession({ env: {} });
+          s.setAllowedRoots([pathToFileURL(dir).href, "https://example.com/x"]);
+          expect(s.getAllowedRoots()).toHaveLength(1);
+          await expect(s.loadFile(join(dir, "a.xml"))).resolves.toBeDefined();
+        }
+        // accepts a file of exactly the maximum size
+        {
+          const dir = tmp();
+          const f = join(dir, "exact.txt");
+          writeFileSync(f, "a".repeat(MAX_ARTIFACT_BYTES));
+          const s = createSession({ allowedRoots: [dir], env: {} });
+          await expect(s.loadFile(f)).resolves.toBeDefined();
+        }
       }
-    }
-    // refuses ../ traversal out of the root
-    {
-      const base = tmp();
-      mkdirSync(join(base, "root"));
-      mkdirSync(join(base, "other"));
-      writeFileSync(join(base, "other", "a.xml"), idpFixture);
-      const s = createSession({ allowedRoots: [join(base, "root")], env: {} });
-      const e = await failure(s.loadFile(join(base, "root", "../other/a.xml")));
-      expect(e.message).toContain("outside");
-    }
-    // refuses a sibling directory sharing the root's name prefix
-    {
-      const base = tmp();
-      mkdirSync(join(base, "x"));
-      mkdirSync(join(base, "x-evil"));
-      writeFileSync(join(base, "x-evil", "a.xml"), idpFixture);
-      const s = createSession({ allowedRoots: [join(base, "x")], env: {} });
-      const e = await failure(s.loadFile(join(base, "x-evil", "a.xml")));
-      expect(e.message).toContain("outside");
-    }
-    // refuses everything when the client shared no roots
-    {
-      const dir = tmp();
-      writeFileSync(join(dir, "a.xml"), idpFixture);
-      const s = createSession({ env: {} });
-      s.setAllowedRoots([]);
-      const e = await failure(s.loadFile(join(dir, "a.xml")));
-      expect(e.message).toContain("shared no folders");
-    }
-    // refuses a symlink that escapes the root
-    {
-      const dir = tmp();
-      const dir2 = tmp();
-      writeFileSync(join(dir2, "secret.xml"), idpFixture);
-      symlinkSync(join(dir2, "secret.xml"), join(dir, "link.xml"));
-      const s = createSession({ allowedRoots: [dir], env: {} });
-      const e = await failure(s.loadFile(join(dir, "link.xml")));
-      expect(e.message).toContain("outside");
-    }
-  });
+      // refuses paths that are relative, outside the roots or linked outside
+      {
+        // refuses paths that are relative or outside the roots
+        // refuses relative paths
+        {
+          const s = createSession({ env: {} });
+          for (const p of ["fixtures/idp-metadata.xml", "~/x.xml"]) {
+            const e = await failure(s.loadFile(p));
+            expect(e.message).toContain("only absolute paths");
+          }
+        }
+        // refuses ../ traversal out of the root
+        {
+          const base = tmp();
+          mkdirSync(join(base, "root"));
+          mkdirSync(join(base, "other"));
+          writeFileSync(join(base, "other", "a.xml"), idpFixture);
+          const s = createSession({ allowedRoots: [join(base, "root")], env: {} });
+          const e = await failure(s.loadFile(join(base, "root", "../other/a.xml")));
+          expect(e.message).toContain("outside");
+        }
+        // refuses a sibling directory sharing the root's name prefix
+        {
+          const base = tmp();
+          mkdirSync(join(base, "x"));
+          mkdirSync(join(base, "x-evil"));
+          writeFileSync(join(base, "x-evil", "a.xml"), idpFixture);
+          const s = createSession({ allowedRoots: [join(base, "x")], env: {} });
+          const e = await failure(s.loadFile(join(base, "x-evil", "a.xml")));
+          expect(e.message).toContain("outside");
+        }
+        // refuses everything when the client shared no roots
+        {
+          const dir = tmp();
+          writeFileSync(join(dir, "a.xml"), idpFixture);
+          const s = createSession({ env: {} });
+          s.setAllowedRoots([]);
+          const e = await failure(s.loadFile(join(dir, "a.xml")));
+          expect(e.message).toContain("shared no folders");
+        }
+        // refuses a symlink that escapes the root
+        {
+          const dir = tmp();
+          const dir2 = tmp();
+          writeFileSync(join(dir2, "secret.xml"), idpFixture);
+          symlinkSync(join(dir2, "secret.xml"), join(dir, "link.xml"));
+          const s = createSession({ allowedRoots: [dir], env: {} });
+          const e = await failure(s.loadFile(join(dir, "link.xml")));
+          expect(e.message).toContain("outside");
+        }
+      }
+      // environment settings: allowed dirs, masking and the default session
+      {
+        // SSO_INTEGRATION_AGENT_ALLOWED_DIRS narrows the roots
+        // applies SSO_INTEGRATION_AGENT_ALLOWED_DIRS on top of roots
+        {
+          const dir = tmp();
+          const dir2 = tmp();
+          writeFileSync(join(dir, "a.xml"), idpFixture);
+          writeFileSync(join(dir2, "a.xml"), idpFixture);
+          const s = createSession({ env: { SSO_INTEGRATION_AGENT_ALLOWED_DIRS: dir } });
+          await expect(s.loadFile(join(dir, "a.xml"))).resolves.toBeDefined();
+          const e = await failure(s.loadFile(join(dir2, "a.xml")));
+          expect(e.message).toContain("SSO_INTEGRATION_AGENT_ALLOWED_DIRS");
 
-  it("environment settings: allowed dirs, masking and the default session", async () => {
-    // SSO_INTEGRATION_AGENT_ALLOWED_DIRS narrows the roots
-    // applies SSO_INTEGRATION_AGENT_ALLOWED_DIRS on top of roots
-    {
-      const dir = tmp();
-      const dir2 = tmp();
-      writeFileSync(join(dir, "a.xml"), idpFixture);
-      writeFileSync(join(dir2, "a.xml"), idpFixture);
-      const s = createSession({ env: { SSO_INTEGRATION_AGENT_ALLOWED_DIRS: dir } });
-      await expect(s.loadFile(join(dir, "a.xml"))).resolves.toBeDefined();
-      const e = await failure(s.loadFile(join(dir2, "a.xml")));
-      expect(e.message).toContain("SSO_INTEGRATION_AGENT_ALLOWED_DIRS");
-
-      const bad = createSession({ env: { SSO_INTEGRATION_AGENT_ALLOWED_DIRS: "relative/dir" } });
-      const e2 = await failure(bad.loadFile(join(dir, "a.xml")));
-      expect(e2.message).toContain("SSO_INTEGRATION_AGENT_ALLOWED_DIRS");
-    }
-    // requires both roots and SSO_INTEGRATION_AGENT_ALLOWED_DIRS to allow the path
-    {
-      const dir = tmp();
-      const dirs2 = tmp();
-      writeFileSync(join(dir, "a.xml"), idpFixture);
-      const s = createSession({ allowedRoots: [dir], env: { SSO_INTEGRATION_AGENT_ALLOWED_DIRS: dirs2 } });
-      const e = await failure(s.loadFile(join(dir, "a.xml")));
-      expect(e.message).toContain("SSO_INTEGRATION_AGENT_ALLOWED_DIRS");
-    }
-    // masking defaults on and honors SSO_INTEGRATION_AGENT_MASK=off and the mask option
-    expect(createSession({ env: {} }).maskingEnabled).toBe(true);
-    expect(createSession({ env: { SSO_INTEGRATION_AGENT_MASK: "off" } }).maskingEnabled).toBe(false);
-    expect(createSession({ env: { SSO_INTEGRATION_AGENT_MASK: "No" } }).maskingEnabled).toBe(false);
-    expect(createSession({ mask: true, env: { SSO_INTEGRATION_AGENT_MASK: "off" } }).maskingEnabled).toBe(true);
-    expect(createSession({ mask: false, env: {} }).maskingEnabled).toBe(false);
-    // getDefaultSession returns one session until reset
-    {
-      const a = getDefaultSession();
-      expect(getDefaultSession()).toBe(a);
-      const b = resetDefaultSession({ env: {} });
-      expect(b).not.toBe(a);
-      expect(getDefaultSession()).toBe(b);
-    }
-  });
-
-  it("refuses anything that is not a readable text file", async () => {
-    // refuses a NUL in the path
-    {
-      const e = await failure(createSession({ env: {} }).loadFile("/tmp/a\0b.xml"));
-      expect(e.message).toContain("NUL");
-    }
-    // refuses a directory inside the root as not a regular file
-    {
-      const dir = tmp();
-      mkdirSync(join(dir, "sub"));
-      const s = createSession({ allowedRoots: [dir], env: {} });
-      const e = await failure(s.loadFile(join(dir, "sub")));
-      expect(e.message).toContain("not a regular file");
-    }
-    // refuses files over 10 MB
-    {
-      const dir = tmp();
-      const f = join(dir, "big.xml");
-      writeFileSync(f, "SECRETCONTENT");
-      truncateSync(f, MAX_ARTIFACT_BYTES + 1);
-      const e = await failure(createSession({ env: {} }).loadFile(f));
-      expect(e.message).toContain("limit is 10 MB");
-      expect(e.message).not.toContain("SECRETCONTENT");
-    }
-    // refuses binary files
-    {
-      const dir = tmp();
-      const f = join(dir, "b.xml");
-      writeFileSync(f, "<a>\0SECRET");
-      const e = await failure(createSession({ env: {} }).loadFile(f));
-      expect(e.message).toContain("binary");
-      expect(e.message).not.toContain("SECRET");
-    }
-    // missing file error names only the path
-    {
-      const dir = tmp();
-      const p = join(dir, "nope.xml");
-      const e = await failure(createSession({ env: {} }).loadFile(p));
-      expect(e.message).toBe(`Cannot load "${p}": file not found`);
+          const bad = createSession({ env: { SSO_INTEGRATION_AGENT_ALLOWED_DIRS: "relative/dir" } });
+          const e2 = await failure(bad.loadFile(join(dir, "a.xml")));
+          expect(e2.message).toContain("SSO_INTEGRATION_AGENT_ALLOWED_DIRS");
+        }
+        // requires both roots and SSO_INTEGRATION_AGENT_ALLOWED_DIRS to allow the path
+        {
+          const dir = tmp();
+          const dirs2 = tmp();
+          writeFileSync(join(dir, "a.xml"), idpFixture);
+          const s = createSession({ allowedRoots: [dir], env: { SSO_INTEGRATION_AGENT_ALLOWED_DIRS: dirs2 } });
+          const e = await failure(s.loadFile(join(dir, "a.xml")));
+          expect(e.message).toContain("SSO_INTEGRATION_AGENT_ALLOWED_DIRS");
+        }
+        // masking defaults on and honors SSO_INTEGRATION_AGENT_MASK=off and the mask option
+        expect(createSession({ env: {} }).maskingEnabled).toBe(true);
+        expect(createSession({ env: { SSO_INTEGRATION_AGENT_MASK: "off" } }).maskingEnabled).toBe(false);
+        expect(createSession({ env: { SSO_INTEGRATION_AGENT_MASK: "No" } }).maskingEnabled).toBe(false);
+        expect(createSession({ mask: true, env: { SSO_INTEGRATION_AGENT_MASK: "off" } }).maskingEnabled).toBe(true);
+        expect(createSession({ mask: false, env: {} }).maskingEnabled).toBe(false);
+        // getDefaultSession returns one session until reset
+        {
+          const a = getDefaultSession();
+          expect(getDefaultSession()).toBe(a);
+          const b = resetDefaultSession({ env: {} });
+          expect(b).not.toBe(a);
+          expect(getDefaultSession()).toBe(b);
+        }
+      }
+      // refuses anything that is not a readable text file
+      {
+        // refuses a NUL in the path
+        {
+          const e = await failure(createSession({ env: {} }).loadFile("/tmp/a\0b.xml"));
+          expect(e.message).toContain("NUL");
+        }
+        // refuses a directory inside the root as not a regular file
+        {
+          const dir = tmp();
+          mkdirSync(join(dir, "sub"));
+          const s = createSession({ allowedRoots: [dir], env: {} });
+          const e = await failure(s.loadFile(join(dir, "sub")));
+          expect(e.message).toContain("not a regular file");
+        }
+        // refuses files over 10 MB
+        {
+          const dir = tmp();
+          const f = join(dir, "big.xml");
+          writeFileSync(f, "SECRETCONTENT");
+          truncateSync(f, MAX_ARTIFACT_BYTES + 1);
+          const e = await failure(createSession({ env: {} }).loadFile(f));
+          expect(e.message).toContain("limit is 10 MB");
+          expect(e.message).not.toContain("SECRETCONTENT");
+        }
+        // refuses binary files
+        {
+          const dir = tmp();
+          const f = join(dir, "b.xml");
+          writeFileSync(f, "<a>\0SECRET");
+          const e = await failure(createSession({ env: {} }).loadFile(f));
+          expect(e.message).toContain("binary");
+          expect(e.message).not.toContain("SECRET");
+        }
+        // missing file error names only the path
+        {
+          const dir = tmp();
+          const p = join(dir, "nope.xml");
+          const e = await failure(createSession({ env: {} }).loadFile(p));
+          expect(e.message).toBe(`Cannot load "${p}": file not found`);
+        }
+      }
     }
   });
 });
