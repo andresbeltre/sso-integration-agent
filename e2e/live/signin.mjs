@@ -36,8 +36,9 @@ async function clickFirst(page, selectors) {
   for (const sel of selectors) {
     const el = page.locator(sel).first();
     if (await el.isVisible().catch(() => false)) {
-      await el.click();
-      return true;
+      // A page can re-render between the check and the click; try the next
+      // loop round instead of waiting 30 seconds on a detached element.
+      return el.click({ timeout: 5_000 }).then(() => true, () => false);
     }
   }
   return false;
@@ -47,7 +48,8 @@ const USER_FIELDS = ['input[name="loginfmt"]', 'input[name="login"]', "#identifi
 const PASS_FIELDS = ['input[name="passwd"]', 'input[name="Passwd"]', 'input[name="credentials.passcode"]', 'input[name="password"]', 'input[type="password"]'];
 const NEXT_BUTTONS = ["#idSIButton9", "#identifierNext button", "#passwordNext button", 'input[type="submit"]', 'button[type="submit"]', 'input[value="Next"]', 'input[value="Verify"]', 'button:has-text("Next")', 'button:has-text("Sign in")', 'button:has-text("Verify")'];
 // Entra's "Stay signed in?" prompt: answer No so the test leaves no session.
-const STAY_SIGNED_IN_NO = ["#idBtn_Back"];
+// Only the No button: Entra's password page has a back arrow with the same id.
+const STAY_SIGNED_IN_NO = ['input#idBtn_Back[value="No"]', 'button#idBtn_Back:text-is("No")'];
 
 /**
  * Sign in on whatever IdP page is showing until the browser is back at the
