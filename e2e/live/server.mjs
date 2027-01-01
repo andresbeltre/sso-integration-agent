@@ -8,6 +8,7 @@
 import { createServer } from "node:https";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { pathToFileURL } from "node:url";
 import { SAML } from "@node-saml/node-saml";
 import * as oidc from "openid-client";
 import selfsigned from "selfsigned";
@@ -171,7 +172,7 @@ export async function startServer(overrides = {}, env = process.env) {
 }
 
 // `pnpm run server` (not `pnpm server`, which is a built-in pnpm command): start it and leave it running, for a manual sign-in.
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const s = await startServer();
   console.log(`Test app (${s.config.protocol}) at ${s.url}/ ; results in ${s.config.outDir}`);
   if (s.config.protocol === "saml") console.log(`SP metadata: ${s.url}/saml/metadata`);

@@ -11,7 +11,7 @@
 import { createRequire } from "node:module";
 import { writeFileSync } from "node:fs";
 import { join, resolve, dirname } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { execFileSync } from "node:child_process";
 import { startServer } from "./server.mjs";
 
@@ -168,7 +168,7 @@ export async function runSignIn(env = process.env) {
   return summary;
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const s = await runSignIn();
   const v = s.verify;
   console.log(`${s.target}: app ${s.app?.ok ? "accepted the sign-in" : `rejected it (${s.app?.error ?? s.error})`}; verify verdict ${v?.verdict ?? "not run"}${v ? ` (${v.counts.pass} pass, ${v.counts.fail} fail, ${v.counts.warn} warn)` : ""}.`);
