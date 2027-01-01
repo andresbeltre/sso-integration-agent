@@ -18,7 +18,7 @@ pnpm selftest               # mock IdPs on this machine; must print SELFTEST PAS
 
 `pnpm selftest` runs the whole harness against a mock SAML IdP that signs with `xml-crypto`, and against `oidc-provider` on HTTPS. It has three cases: SAML that works, SAML with the wrong audience (the app must reject it and verify must fail the audience check), and OIDC that works. It proves the plumbing, not any vendor's behaviour.
 
-If the IdP asks for MFA (for example Entra's Authenticator number matching), set `LIVE_HEADED=1`: the browser window opens, you answer the prompt yourself, and the run waits up to 5 minutes instead of 2.
+If the IdP asks for MFA (for example Entra's Authenticator number matching), set `LIVE_HEADED=1`: the browser window opens, the harness picks the first second-step method Entra offers (an Authenticator request, then a code, text or call), you answer it on your phone, and the run waits up to 5 minutes instead of 2.
 
 If Playwright's own browser isn't installed, set `LIVE_CHROMIUM_PATH` to a Chromium binary. In Claude Code cloud sessions that's `/opt/pw-browsers/chromium`.
 

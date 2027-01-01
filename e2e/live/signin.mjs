@@ -51,6 +51,11 @@ const NEXT_BUTTONS = ["#idSIButton9", "#identifierNext button", "#passwordNext b
 // Only the No button: Entra's password page has a back arrow with the same id.
 const STAY_SIGNED_IN_NO = ['input#idBtn_Back[value="No"]', 'button#idBtn_Back:text-is("No")'];
 
+// Entra's "Verify your identity" page lists the second-step methods; a person
+// has to pick one before anything is sent. In LIVE_HEADED mode the harness
+// picks the first of these it finds, so the prompt reaches the phone at once.
+const ENTRA_MFA_METHODS = ['div[data-value="PhoneAppNotification"]', 'div[data-value="PhoneAppOTP"]', 'div[data-value="OneWaySMS"]', 'div[data-value="TwoWayVoiceMobile"]'];
+
 /**
  * Sign in on whatever IdP page is showing until the browser is back at the
  * test app. Handles one-page and two-page (identifier first) forms.
@@ -63,6 +68,7 @@ async function signIn(page, baseUrl, username, password, shot, timeoutMs = 120_0
   let typedPass = false;
   let extraClicks = 0;
   let passSubmits = 0;
+  let pickedMfa = false;
   for (let step = 0; Date.now() < deadline; step++) {
     await page.waitForLoadState("domcontentloaded").catch(() => {});
     await shot(`step-${String(step).padStart(2, "0")}`);
@@ -90,6 +96,10 @@ async function signIn(page, baseUrl, username, password, shot, timeoutMs = 120_0
     else if (typedPass && passSubmits < 2 && (await page.locator(PASS_FIELDS.join(", ")).first().isVisible().catch(() => false)) &&
       (await clickFirst(page, NEXT_BUTTONS))) {
       passSubmits++;
+      acted = true;
+    }
+    else if (handsOff && typedPass && !pickedMfa && (await clickFirst(page, ENTRA_MFA_METHODS))) {
+      pickedMfa = true;
       acted = true;
     }
     // After the password: a consent or "continue" page. Click through a few.
