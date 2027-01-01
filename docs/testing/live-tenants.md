@@ -70,7 +70,7 @@ Here `sso-integration-agent` means the CLI built from this checkout: `node packa
    - OIDC: the client ID and issuer. If there is a client secret, the owner puts it in `LIVE_CLIENT_SECRET`.
 4. **Verify before the first sign-in.**
    - SAML: `sso-integration-agent verify --protocol saml --idp <idp> --idp-metadata <file> --entity-id urn:sso-integration-agent:live-test --acs-url https://localhost:8443/saml/acs --name-id-format email`.
-   - OIDC: run `pnpm server` once so it saves `openid-configuration.json`, then run `sso-integration-agent verify --protocol oidc --idp <idp> --discovery <that file> --client-id <id> --issuer <issuer>`.
+   - OIDC: run `pnpm run server` once so it saves `openid-configuration.json`, then run `sso-integration-agent verify --protocol oidc --idp <idp> --discovery <that file> --client-id <id> --issuer <issuer>`.
    - The expected verdict is `ready-to-test`.
 5. **Sign in.** Run `LIVE_TARGET=<target> LIVE_IDP_METADATA=<file> pnpm signin` (SAML), or the same with `LIVE_ISSUER` and `LIVE_CLIENT_ID` (OIDC). It must exit 0: the app accepted the sign-in and verify said `working`.
 6. **Negative test.** Break one value in the console, run the sign-in again, then put the value back:
