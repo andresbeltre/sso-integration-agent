@@ -55,8 +55,8 @@ const STAY_SIGNED_IN_NO = ['input#idBtn_Back[value="No"]', 'button#idBtn_Back:te
  * Sign in on whatever IdP page is showing until the browser is back at the
  * test app. Handles one-page and two-page (identifier first) forms.
  */
-async function signIn(page, baseUrl, username, password, shot) {
-  const deadline = Date.now() + 120_000;
+async function signIn(page, baseUrl, username, password, shot, timeoutMs = 120_000) {
+  const deadline = Date.now() + timeoutMs;
   let typedUser = false;
   let userTypedAt = ""; // the page address when the username was typed
   let userTries = 0;
@@ -91,7 +91,7 @@ async function signIn(page, baseUrl, username, password, shot) {
     }
     await page.waitForTimeout(acted ? 2500 : 1500);
   }
-  throw new Error(`Did not get back to ${baseUrl} within 2 minutes; last page: ${page.url()}. MFA or a consent prompt may be in the way; see the screenshots.`);
+  throw new Error(`Did not get back to ${baseUrl} in time; last page: ${page.url()}. MFA or a consent prompt may be in the way; see the screenshots.`);
 }
 
 export async function runSignIn(env = process.env) {
@@ -103,14 +103,19 @@ export async function runSignIn(env = process.env) {
   const { config: cfg } = app;
   // LIVE_CHROMIUM_PATH: use a browser that is already installed (in Claude Code
   // cloud sessions: /opt/pw-browsers/chromium).
-  const browser = await chromium.launch(env.LIVE_CHROMIUM_PATH ? { executablePath: env.LIVE_CHROMIUM_PATH } : {});
+  // LIVE_HEADED=1: show the browser window, so a person can answer an MFA
+  // prompt (such as Authenticator number matching) that the harness can't.
+  const browser = await chromium.launch({
+    headless: env.LIVE_HEADED !== "1",
+    ...(env.LIVE_CHROMIUM_PATH ? { executablePath: env.LIVE_CHROMIUM_PATH } : {}),
+  });
   const context = await browser.newContext({ ignoreHTTPSErrors: true });
   const page = await context.newPage();
   const shot = (name) => page.screenshot({ path: join(cfg.outDir, `${name}.png`) }).catch(() => {});
   const summary = { target: cfg.target, startedAt: new Date().toISOString(), outDir: cfg.outDir };
   try {
     await page.goto(`${app.url}/${cfg.protocol}/login`);
-    await signIn(page, app.url, username, password, shot);
+    await signIn(page, app.url, username, password, shot, env.LIVE_HEADED === "1" ? 300_000 : 120_000);
     await page.waitForSelector("#status", { timeout: 15_000 });
     await shot("result");
     const result = app.result();
