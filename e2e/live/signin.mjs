@@ -55,7 +55,7 @@ const STAY_SIGNED_IN_NO = ['input#idBtn_Back[value="No"]', 'button#idBtn_Back:te
  * Sign in on whatever IdP page is showing until the browser is back at the
  * test app. Handles one-page and two-page (identifier first) forms.
  */
-async function signIn(page, baseUrl, username, password, shot, timeoutMs = 120_000) {
+async function signIn(page, baseUrl, username, password, shot, timeoutMs = 120_000, handsOff = false) {
   const deadline = Date.now() + timeoutMs;
   let typedUser = false;
   let userTypedAt = ""; // the page address when the username was typed
@@ -85,7 +85,9 @@ async function signIn(page, baseUrl, username, password, shot, timeoutMs = 120_0
     }
     if (acted) await clickFirst(page, NEXT_BUTTONS);
     // After the password: a consent or "continue" page. Click through a few.
-    else if (typedPass && extraClicks < 3 && (await clickFirst(page, ['button:has-text("Continue")', 'button:has-text("Accept")', 'input[value="Accept"]', ...NEXT_BUTTONS]))) {
+    // With a person at the window (LIVE_HEADED=1), leave the MFA and other
+    // pages after the password to them: extra clicks would fight theirs.
+    else if (!handsOff && typedPass && extraClicks < 3 && (await clickFirst(page, ['button:has-text("Continue")', 'button:has-text("Accept")', 'input[value="Accept"]', ...NEXT_BUTTONS]))) {
       extraClicks++;
       acted = true;
     }
@@ -115,7 +117,8 @@ export async function runSignIn(env = process.env) {
   const summary = { target: cfg.target, startedAt: new Date().toISOString(), outDir: cfg.outDir };
   try {
     await page.goto(`${app.url}/${cfg.protocol}/login`);
-    await signIn(page, app.url, username, password, shot, env.LIVE_HEADED === "1" ? 300_000 : 120_000);
+    const headed = env.LIVE_HEADED === "1";
+    await signIn(page, app.url, username, password, shot, headed ? 300_000 : 120_000, headed);
     await page.waitForSelector("#status", { timeout: 15_000 });
     await shot("result");
     const result = app.result();
