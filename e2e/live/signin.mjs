@@ -56,6 +56,8 @@ const STAY_SIGNED_IN_NO = ["#idBtn_Back"];
 async function signIn(page, baseUrl, username, password, shot) {
   const deadline = Date.now() + 120_000;
   let typedUser = false;
+  let userTypedAt = ""; // the page address when the username was typed
+  let userTries = 0;
   let typedPass = false;
   let extraClicks = 0;
   for (let step = 0; Date.now() < deadline; step++) {
@@ -67,8 +69,16 @@ async function signIn(page, baseUrl, username, password, shot) {
     if (!typedPass && (await fillFirst(page, PASS_FIELDS, password))) {
       typedPass = true;
       acted = true;
-    } else if (!typedUser && (await fillFirst(page, USER_FIELDS, username))) {
+    } else if (
+      // Type the username once, and again if the IdP reloads the page and
+      // shows the username form a second time (Entra can answer the first
+      // Next with a reload that adds sso_reload=true to the address).
+      (!typedUser || (!typedPass && userTries < 3 && page.url() !== userTypedAt)) &&
+      (await fillFirst(page, USER_FIELDS, username))
+    ) {
       typedUser = true;
+      userTypedAt = page.url();
+      userTries++;
       acted = true;
     }
     if (acted) await clickFirst(page, NEXT_BUTTONS);
