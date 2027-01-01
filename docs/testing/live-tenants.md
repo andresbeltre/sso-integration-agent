@@ -26,10 +26,12 @@ Test tenants only, never a production tenant. Each needs two identities:
 - an **admin**, used only in the admin console;
 - a **test user** with no MFA. The test user is the only identity whose password goes into the test environment.
 
+A test user with MFA still works for a run you watch: `LIVE_HEADED=1` opens the browser so you can answer the prompt (see [`e2e/live`](../../e2e/live/README.md#mfa-live_headed1)). An unattended run needs a user without MFA.
+
 | IdP | Tenant | Admin | Test user |
 |---|---|---|---|
 | Microsoft Entra ID | A tenant you own, for example the one a free Azure account creates. If the non-gallery SAML option isn't offered, start an Entra ID P1 or P2 trial. | Cloud Application Administrator or Application Administrator | A member user with a password and **no MFA**: turn security defaults off in this test tenant, or exclude the user from any Conditional Access policy that requires MFA. Sign in once by hand first, to set the password. |
-| Okta | An Integrator Free Plan org (developer.okta.com) | Super administrator | A user with a password. Give the test app an authentication policy that allows **password only**: the default policies can require Okta Verify, which a browser driver can't satisfy. |
+| Okta | An Integrator Free Plan org (developer.okta.com). Sign-up asks for a business email address; a forwarding address on a domain you own works. | Super administrator | An **active** user with a password (activate it and set the password before the run; the activation email goes to the user's address). Give the test app its own authentication policy with a first rule that allows **password only**: the default policies can require Okta Verify or a passkey, which a browser driver can't satisfy. The Okta dashboard's own policy may still ask the user to enroll a passkey the first time they sign in there; that doesn't affect the test app. |
 | Google Workspace | A Workspace trial or Cloud Identity on a domain you control | Super administrator | A user in an organizational unit where the test app is turned **ON**. Sign in once by hand first, to accept terms and set the password. 2-Step Verification must be off for this user. |
 
 ## Who does what
@@ -72,7 +74,7 @@ Here `sso-integration-agent` means the CLI built from this checkout: `node packa
    - SAML: `sso-integration-agent verify --protocol saml --idp <idp> --idp-metadata <file> --entity-id urn:sso-integration-agent:live-test --acs-url https://localhost:8443/saml/acs --name-id-format email`.
    - OIDC: run `pnpm run server` once so it saves `openid-configuration.json`, then run `sso-integration-agent verify --protocol oidc --idp <idp> --discovery <that file> --client-id <id> --issuer <issuer>`.
    - The expected verdict is `ready-to-test`.
-5. **Sign in.** Run `LIVE_TARGET=<target> LIVE_IDP_METADATA=<file> pnpm signin` (SAML), or the same with `LIVE_ISSUER` and `LIVE_CLIENT_ID` (OIDC). It must exit 0: the app accepted the sign-in and verify said `working`.
+5. **Sign in.** Run `LIVE_TARGET=<target> LIVE_IDP_METADATA=<file> pnpm signin` (SAML), or the same with `LIVE_ISSUER` and `LIVE_CLIENT_ID` (OIDC). Add `LIVE_HEADED=1` if the test user has MFA. It must exit 0: the app accepted the sign-in and verify said `working`. If it stops at the IdP, read the IdP's sign-in log before changing anything: Okta's System Log (Reports > System Log, filter `outcome.result eq "FAILURE"`) and Entra's sign-in logs name the reason, such as an unknown user, a wrong password or an MFA requirement.
 6. **Negative test.** Break one value in the console, run the sign-in again, then put the value back:
    - SAML: add a trailing slash to the Identifier / Audience URI / Entity ID.
    - OIDC: change the redirect URI's port.
@@ -83,6 +85,17 @@ Here `sso-integration-agent` means the CLI built from this checkout: `node packa
 
    To triage, use the `triage_error` tool from the MCP server (an agent session with the plugin installed has it). Or run `sso-integration-agent audit --text "<code and message>"`, which needs an Anthropic API key.
 7. **Clean up.** Delete the app integration from the tenant.
+
+## Runs so far
+
+| Target | Date | Result | Notes |
+|---|---|---|---|
+| `okta-saml` | 2027-01-01 | app accepted · verify `working` (11 pass, 0 fail, 0 warn) | Integrator Free Plan org; password-only authentication policy on the test app |
+| `entra-saml` | 2027-01-01 | app accepted · verify `working` (11 pass, 0 fail, 0 warn) | An admin account with Authenticator MFA, run with `LIVE_HEADED=1`. The Name ID used `user.userprincipalname` in email format |
+
+Neither run recorded the console steps one by one or ran the negative test, so the guides stay `vendor-docs` until a full run does.
+
+The runs found four driver bugs, all fixed: Entra can reload its username page (`sso_reload=true`) after the first Next; its password page has a back arrow with the same id as the "Stay signed in?" No button; a Sign in click can land on a page that is re-rendering; and `pnpm server` is a built-in pnpm command (use `pnpm run server`).
 
 ## Results
 

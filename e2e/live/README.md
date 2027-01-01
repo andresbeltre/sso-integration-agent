@@ -18,8 +18,6 @@ pnpm selftest               # mock IdPs on this machine; must print SELFTEST PAS
 
 `pnpm selftest` runs the whole harness against a mock SAML IdP that signs with `xml-crypto`, and against `oidc-provider` on HTTPS. It has three cases: SAML that works, SAML with the wrong audience (the app must reject it and verify must fail the audience check), and OIDC that works. It proves the plumbing, not any vendor's behaviour.
 
-If the IdP asks for MFA (for example Entra's Authenticator number matching), set `LIVE_HEADED=1`: the browser window opens, the harness picks the first second-step method Entra offers (an Authenticator request, then a code, text or call), you answer it on your phone, and the run waits up to 5 minutes instead of 2.
-
 If Playwright's own browser isn't installed, set `LIVE_CHROMIUM_PATH` to a Chromium binary. In Claude Code cloud sessions that's `/opt/pw-browsers/chromium`.
 
 ## Running against a tenant
@@ -33,14 +31,19 @@ If Playwright's own browser isn't installed, set `LIVE_CHROMIUM_PATH` to a Chrom
 | `LIVE_NAME_ID_FORMAT` | SAML | e.g. `email` |
 | `LIVE_ISSUER`, `LIVE_CLIENT_ID` | OIDC | from the app's handoff values |
 | `LIVE_CLIENT_SECRET` | OIDC | web apps only; a secret, same rules as the password |
+| `LIVE_HEADED` | all | `1` opens the browser window so you can answer MFA yourself (see below) |
 | `LIVE_PORT` | all | default `8443` |
 | `LIVE_OUT_DIR` | all | default `out/<target>-<time>` (git-ignored) |
 
 ```bash
-LIVE_TARGET=okta-saml pnpm plan            # the runbook, with this app's values filled in
-# ...follow it in the admin console, download the IdP metadata...
-LIVE_TARGET=okta-saml LIVE_IDP_METADATA=~/okta-idp.xml pnpm signin
+LIVE_TARGET=okta-saml LIVE_NAME_ID_FORMAT=email pnpm plan   # the runbook, with this app's values filled in
+# ...follow it in the admin console, save the IdP metadata...
+read "LIVE_USERNAME?Test user: " && export LIVE_USERNAME      # zsh; in bash: read -p "Test user: " LIVE_USERNAME
+read -s "LIVE_PASSWORD?Password: " && export LIVE_PASSWORD && echo
+LIVE_TARGET=okta-saml LIVE_NAME_ID_FORMAT=email LIVE_IDP_METADATA=~/okta-idp.xml pnpm signin
 ```
+
+`read -s` keeps the password off the screen and out of your shell history. The two variables last only for that terminal window, so run the `read` lines again in a new one. Type the username exactly as the IdP shows it: a typo fails at the password step with a generic "Unable to sign in" (Okta) rather than "user not found".
 
 `pnpm run server` starts the test app alone (plain `pnpm server` runs a built-in pnpm command instead), for a sign-in by hand. Its SP metadata is at `/saml/metadata`.
 
@@ -52,4 +55,9 @@ Each run writes these files to the output directory:
 
 These files hold the test user's identity. Keep them out of commits and PRs: quote check results, not tokens or assertions.
 
-A sign-in that stops at MFA, a consent screen the driver doesn't recognise, or a "more information required" page fails after two minutes. The screenshots show where it stopped. Fix the tenant (see the protocol) rather than the driver.
+A sign-in that stops at MFA, a consent screen the driver doesn't recognise, or a "more information required" page fails after two minutes. The screenshots show where it stopped, and the IdP's sign-in log gives the reason. For an unattended run, fix the tenant (see the protocol) rather than the driver.
+
+### MFA: `LIVE_HEADED=1`
+
+When the account has MFA (for example an Entra admin with Authenticator number matching), run with `LIVE_HEADED=1`. The browser window opens and the driver types the username and password as usual. On Entra's "Verify your identity" page it picks the first method offered (an Authenticator request, then a code, text or call), so the prompt goes straight to your phone. After that it leaves the window to you: answer the prompt, and the run waits up to 5 minutes for the browser to come back to the test app. It still answers Entra's "Stay signed in?" with No, so the test leaves no session behind.
+
