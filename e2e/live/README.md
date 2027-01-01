@@ -42,7 +42,7 @@ LIVE_TARGET=okta-saml pnpm plan            # the runbook, with this app's values
 LIVE_TARGET=okta-saml LIVE_IDP_METADATA=~/okta-idp.xml pnpm signin
 ```
 
-`pnpm server` starts the test app alone, for a sign-in by hand. Its SP metadata is at `/saml/metadata`.
+`pnpm run server` starts the test app alone (plain `pnpm server` runs a built-in pnpm command instead), for a sign-in by hand. Its SP metadata is at `/saml/metadata`.
 
 Each run writes these files to the output directory:
 
